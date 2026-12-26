@@ -65,7 +65,7 @@ export default function ProjectsBoard({projectsData}:{projectsData:Project[]}) {
 
                 <div className="flex flex-wrap gap-2 relative z-10 mt-auto">
                   {project.tags.map(tag => (
-                    <span key={tag} className="text-[10px] font-bold tracking-wider uppercase text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-3 py-1 rounded-md shadow-sm border border-indigo-500/20">
+                    <span key={tag} className="text-[13px] font-medium text-indigo-800 dark:text-indigo-200 bg-indigo-500/10 px-3 py-1 rounded-md shadow-sm border border-indigo-500/20">
                       {tag}
                     </span>
                   ))}

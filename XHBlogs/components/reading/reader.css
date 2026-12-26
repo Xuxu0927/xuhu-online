@@ -280,11 +280,22 @@ body:has(#reading-tools) .mobile-toc{visibility:hidden}
 .formula-index {margin-top:16px; border-block-start:1px solid var(--read-line);font-size:15px;}
 .formula-index summary {cursor:pointer;color:var(--read-accent);font-weight:600;padding-top:12px;}
 .formula-index summary span {margin-left:.4em;font-variant-numeric:tabular-nums}
-.formula-index ol {max-height:50dvh;overflow:auto;overscroll-behavior:contain;margin-top:8px}
+.formula-index ol {max-height:50vh;max-height:50dvh;overflow:auto;overscroll-behavior:contain;margin-top:8px}
 .formula-index li {padding:14px 8px;border-top:1px solid var(--read-line)}
 .formula-index a {display:flex;justify-content:space-between;gap:8px;color:var(--read-accent)}
 .formula-index a strong {overflow-wrap:anywhere}
-.formula-index a span {white-space:nowrap}
+.formula-index a > span {display:inline-flex;align-items:center;flex:none}
 .formula-index p {margin:.35rem 0;color:var(--read-muted);line-height:1.6;overflow-wrap:anywhere}
-.formula-sample {overflow-x:auto;scrollbar-width:thin;}
-.formula-sample .katex-display {width:max-content;min-width:100%;margin:.65em 0}
+.formula-index :is(a,summary):focus-visible {outline:2px solid var(--read-accent);outline-offset:-2px}
+.formula-index a:is(:hover,:focus-visible) strong {text-decoration:underline;text-underline-offset:.2em}
+.formula-index .formula-sample {
+  min-block-size:3em;overflow-x:auto;scrollbar-width:thin;
+  content-visibility:auto;contain-intrinsic-block-size:auto 3em;
+}
+.formula-index .formula-sample .katex-display {width:max-content;min-width:100%;margin:.65em 0}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes formula-index-open {from{opacity:.92;transform:translateY(-3px)}}
+  .formula-index[open] > ol {animation:formula-index-open .16s ease-out}
+  .formula-index a > span {transition:transform .16s ease-out}
+  .formula-index a:is(:hover,:focus-visible) > span {transform:translate(2px,-1px)}
+}

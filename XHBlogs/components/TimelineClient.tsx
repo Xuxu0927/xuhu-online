@@ -5,12 +5,14 @@ import {useSiteConfig} from '@/components/SiteConfigProvider';
 import {formatArticleDate} from '@/lib/dates';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import TimelineNode from './TimelineNode';
-import { motion, AnimatePresence } from 'framer-motion';
-import { LayoutGrid, ListTree, Calendar, ArrowUp } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { LayoutGrid, ListTree, ArrowUp } from 'lucide-react';
 import Link from 'next/link';
 
 export default function TimelineClient({ posts }: { posts: any[] }) {
   const siteConfig=useSiteConfig();
+  const reduce=useReducedMotion();
+  const [ready,setReady]=useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -31,6 +33,7 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
 
     // 初始化检测
     enforceMobileView();
+    setReady(true);
     // 监听窗口大小变化
     window.addEventListener('resize', enforceMobileView);
     return () => window.removeEventListener('resize', enforceMobileView);
@@ -66,7 +69,7 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
   const scrollToTop = () => {
     if (gridScrollRef.current) {
       try {
-        gridScrollRef.current.scroll({ top: 0, left: 0, behavior: 'smooth' });
+        gridScrollRef.current.scroll({ top: 0, left: 0, behavior: reduce?'instant':'smooth' });
       } catch (error) {
         gridScrollRef.current.scrollTo(0, 0);
       }
@@ -77,18 +80,18 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
     <div className="page-shell">
 
       <PageHeader title={siteConfig.archivesTitle} tools={          <div className="flex bg-white/50 dark:bg-slate-900/50 p-1 rounded-2xl shadow-inner shrink-0">
-            <button onClick={() => setViewMode('timeline')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'timeline' ? 'bg-white dark:bg-slate-700 text-indigo-500 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
+            <button disabled={!ready} aria-pressed={viewMode==='timeline'} onClick={() => setViewMode('timeline')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'timeline' ? 'bg-white dark:bg-slate-700 text-indigo-500 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
               <ListTree size={16} />
-              <span>中枢链路</span>
+              <span>时间线</span>
             </button>
-            <button onClick={() => setViewMode('card')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'card' ? 'bg-white dark:bg-slate-700 text-indigo-500 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
+            <button disabled={!ready} aria-pressed={viewMode==='card'} onClick={() => setViewMode('card')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'card' ? 'bg-white dark:bg-slate-700 text-indigo-500 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
               <LayoutGrid size={16} />
-              <span>矩阵网格</span>
+              <span>网格</span>
             </button>
           </div>} search={        <div className="relative w-full max-w-lg group" ref={searchContainerRef}>
           <input
             type="text"
-            placeholder="搜寻被封存的知识..."
+            aria-label="搜索归档" placeholder="搜索文章"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -104,7 +107,7 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
                 initial={{ opacity: 0, y: -10, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -10, scale: 0.98 }}
-                transition={{ duration: 0.2 }}
+                transition={{duration:reduce?0:.16}}
                 className="absolute top-full left-0 right-0 mt-3 bg-white/80 dark:bg-slate-900/90 backdrop-blur-2xl border border-slate-200/50 dark:border-slate-700/50 rounded-2xl shadow-2xl overflow-hidden max-h-[360px] overflow-y-auto z-[100]"
               >
                 {searchResults.length > 0 ? (
@@ -120,11 +123,11 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
                           <h4 className="text-base font-bold text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1 pr-4">
                             {post.title}
                           </h4>
-                          <span className="date-time text-[10px] text-slate-400 px-2 py-1 shrink-0">
+                          <span className="date-time surface-meta shrink-0">
                             {formatArticleDate(post.date)}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 leading-relaxed">
+                        <p className="text-sm text-slate-700 dark:text-slate-200 line-clamp-1 leading-relaxed">
                           {post.description}
                         </p>
                       </Link>
@@ -132,7 +135,7 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
                   </div>
                 ) : (
                   <div className="px-6 py-8 text-center text-slate-500 dark:text-slate-400 text-sm font-medium">
-                    赛博空间里找不到这个印记 🌌
+                    没有找到文章
                   </div>
                 )}
               </motion.div>
@@ -140,16 +143,16 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
           </AnimatePresence>
         </div>}/>
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence initial={false} mode="wait">
 
         {/* ================= 模式 1：网格卡片流 (手机端强制此模式) ================= */}
         {viewMode === 'card' && (
           <motion.div
             key="card-view"
-            initial={{ opacity: 0, y: 20 }}
+            initial={reduce?false:{opacity:.86,y:5}}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.3 }}
+            exit={{opacity:1}}
+            transition={{duration:reduce?0:.18}}
             className="relative w-full"
           >
             <style dangerouslySetInnerHTML={{ __html: `
@@ -164,30 +167,28 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
               onScroll={handleGridScroll}
               className="h-[75vh] overflow-y-auto cyber-scrollbar pr-2 sm:pr-5 pb-10 fade-edges"
             >
-              {/* 🌟 核心魔法 3：强制手机端 grid-cols-2 双列显示，减小 gap */}
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6 pt-4 pb-10">
-                {timelinePosts.map((post, idx) => (
-                  <motion.div key={post.slug} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, delay: idx * 0.05 }}>
-                    <div className="bg-white/60 dark:bg-slate-800/70 backdrop-blur-xl border border-white/50 dark:border-slate-700/50 rounded-2xl md:rounded-3xl overflow-hidden shadow-lg flex flex-col h-full group relative hover:-translate-y-1 transition-transform duration-300">
+              {timelinePosts.length===0&&<p className="text-center py-12">暂无文章</p>}
+              <div className="grid grid-cols-1 min-[370px]:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6 pt-4 pb-10">
+                {timelinePosts.map((post) => (
+                  <motion.div key={post.slug}>
+                    <div className="bg-white/60 dark:bg-slate-800/70 backdrop-blur-xl border border-white/50 dark:border-slate-700/50 rounded-2xl md:rounded-3xl overflow-hidden shadow-lg flex flex-col h-full group relative motion-safe:hover:-translate-y-1 motion-safe:transition-transform duration-200">
 
                       <Link prefetch={false} href={`/posts/${post.slug}`} className="block flex-1 flex flex-col cursor-pointer">
                         {/* 🌟 图片高度自适应：手机变矮，电脑变高 */}
                         <div className="relative h-28 sm:h-36 md:h-40 overflow-hidden">
-                          <img src={post.cover} alt={post.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                          {/* 🌟 日期标签微缩 */}
-                          <span className="date-time absolute bottom-2 left-2 md:bottom-3 md:left-4 text-white/90 text-[9px] md:text-xs px-1.5 py-0.5 md:px-2 md:py-1 flex items-center gap-1">
-                            <Calendar size={10} className="md:w-3 md:h-3"/> {formatArticleDate(post.date)}
+                          <img src={post.cover} alt={post.title} className="w-full h-full object-cover motion-safe:transition-transform duration-300 motion-safe:group-hover:scale-[1.025]" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 to-transparent"></div>
+                          <span className="date-time absolute bottom-2 left-2 md:bottom-3 md:left-4 text-white text-[13px] md:text-sm leading-relaxed">
+                            {formatArticleDate(post.date)}
                           </span>
                         </div>
 
-                        {/* 🌟 文本边距和字号全方位缩放 */}
                         <div className="p-3 md:p-5 flex-1 flex flex-col">
-                          <h3 className="text-xs sm:text-sm md:text-lg font-bold text-slate-800 dark:text-slate-100 mb-1 md:mb-2 line-clamp-2 transition-colors group-hover:text-indigo-500">{post.title}</h3>
-                          <p className="text-[10px] sm:text-xs md:text-sm text-slate-500 dark:text-slate-400 mb-2 md:mb-4 line-clamp-2 flex-1 leading-snug">{post.description || "暂时没有描述喵..."}</p>
+                          <h3 className="text-[16px] md:text-lg font-semibold text-slate-800 dark:text-slate-100 mb-1 md:mb-2 line-clamp-2 transition-colors group-hover:text-indigo-500">{post.title}</h3>
+                          {post.description && post.description!==post.title && <p className="text-[14px] md:text-[15px] text-slate-700 dark:text-slate-200 mb-2 line-clamp-2 leading-relaxed">{post.description}</p>}
                           <div className="flex flex-wrap gap-1 sm:gap-2 mt-auto">
                             {post.tags.map((tag: string) => (
-                              <span key={tag} className="text-[8px] md:text-[10px] font-bold text-indigo-500 bg-indigo-50 dark:bg-indigo-500/10 px-1.5 py-0.5 md:px-2 md:py-1 rounded">#{tag}</span>
+                              <span key={tag} className="surface-meta break-all">#{tag}</span>
                             ))}
                           </div>
                         </div>
@@ -203,7 +204,8 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
             <AnimatePresence>
               {showScrollTop && (
                 <motion.button
-                  initial={{ opacity: 0, scale: 0.5, y: 10 }}
+                  initial={reduce?false:{opacity:.7,scale:.95,y:4}}
+                  transition={{duration:reduce?0:.16}}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.5, y: 10 }}
                   onClick={scrollToTop}
@@ -222,16 +224,16 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
         {viewMode === 'timeline' && (
           <motion.div
             key="timeline-view"
-            initial={{ opacity: 0, y: 20 }}
+            initial={reduce?false:{opacity:.86,y:5}}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.3 }}
+            exit={{opacity:1}}
+            transition={{duration:reduce?0:.18}}
             className="relative overflow-hidden p-2 md:p-10 min-h-[500px]"
           >
             <div className="absolute border-opacity-20 border-indigo-500 dark:border-indigo-400/20 h-full border-2 left-1/2 transform -translate-x-1/2 rounded-full transition-colors duration-1000"></div>
 
             <div className="relative z-10 flex flex-col gap-16">
-              <AnimatePresence mode='popLayout'>
+              <AnimatePresence initial={false}>
                 {timelinePosts.map((post, index) => (
                   <TimelineNode
                     key={post.slug}
@@ -243,7 +245,7 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
 
               {timelinePosts.length === 0 && (
                  <div className="text-center py-20 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest text-sm">
-                    这个频段没有接收到任何信号 📡
+                    暂无文章
                  </div>
               )}
             </div>

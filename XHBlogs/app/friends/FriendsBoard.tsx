@@ -57,14 +57,11 @@ export default function FriendsBoard({friendsData}:{friendsData:Friend[]}) {
                   <h2 className="text-sm md:text-xl font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
                     {friend.name}
                   </h2>
-                  <div className="text-[9px] md:text-xs font-bold text-indigo-500/70 dark:text-indigo-400/70 tracking-widest uppercase mt-0.5 md:mt-1 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-indigo-500 animate-pulse"></span>
-                    Online
-                  </div>
+
                 </div>
               </div>
 
-              <p className="text-[10px] md:text-sm text-slate-700 dark:text-slate-300 font-serif leading-snug md:leading-relaxed whitespace-pre-wrap break-words relative z-10">
+              <p className="text-[14px] md:text-[15px] text-slate-700 dark:text-slate-200 leading-relaxed md:leading-relaxed whitespace-pre-wrap break-words relative z-10">
                 {friend.description}
               </p>
             </a>
@@ -89,7 +86,7 @@ export default function FriendsBoard({friendsData}:{friendsData:Friend[]}) {
 
         {/* 代码展示框 & 一键复制按钮 */}
         <div className="relative bg-slate-100/60 dark:bg-slate-900/60 rounded-xl md:rounded-2xl p-4 md:p-5 text-left inline-block w-full max-w-md border border-slate-200/50 dark:border-slate-700/50 group overflow-hidden">
-          <pre className="font-mono text-[10px] md:text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-all pr-8 md:pr-10">
+          <pre className="font-mono text-[13px] md:text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-all pr-8 md:pr-10">
             {applyFormat}
           </pre>
 

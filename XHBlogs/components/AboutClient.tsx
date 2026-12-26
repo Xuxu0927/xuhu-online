@@ -318,7 +318,7 @@ export default function AboutClient({
                               </span>
                             </div>
 
-                            <div className="date-time text-[10px] md:hidden text-slate-400 mt-0.5">
+                            <div className="date-time surface-meta md:hidden mt-0.5">
                               {formatDateTime(act.date)}
                             </div>
                           </div>
@@ -339,7 +339,7 @@ export default function AboutClient({
                           <div className="flex-1 hidden md:block"></div>
                         )}
 
-                        <div className="date-time hidden md:block text-[11px] text-slate-400 shrink-0 ml-auto px-2 py-1">
+                        <div className="date-time surface-meta hidden md:block shrink-0 ml-auto px-2 py-1">
                           {formatDateTime(act.date)}
                         </div>
                       </Link>

@@ -2,7 +2,7 @@
 import PageHeader from '@/components/PageHeader';
 
 import { useEffect, useRef, useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Play, Pause, SkipBack, SkipForward, Repeat, Shuffle, RefreshCcw, ListMusic, Mic2, Disc3, Volume2, VolumeX, Search, X, MessageSquare } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
@@ -12,9 +12,10 @@ import {useSiteConfig} from '@/components/SiteConfigProvider';
 import {commentsAllowed} from '@/lib/comment-policy';
 export default function MusicClient() {
   const siteConfig=useSiteConfig();
+  const reduceMotion=useReducedMotion();
   const {
     playlist, currentSong, isPlaying, progress, currentTime, duration, currentLyric,
-    isLoading, togglePlay, nextSong, prevSong, handleSeek,
+    isLoading, playerReady, prepareTrack, buffering, togglePlay, nextSong, prevSong, handleSeek,
     playSong, currentIndex, lyrics:parsedLyrics=[], lyricIndex:activeLyricIndex=-1,
     listError, retryList, playbackError, lyricError, retryLyrics,
     playMode, togglePlayMode,
@@ -27,14 +28,26 @@ export default function MusicClient() {
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const manualUntil=useRef(0);
+  const browseLyrics=()=>{manualUntil.current=Date.now()+4000;};
+  useEffect(()=>{manualUntil.current=0;},[currentSong?.src,activeTab]);
   useEffect(() => {
-    if (activeLyricRef.current && lyricContainerRef.current && activeTab === 'lyrics') {
-      const container = lyricContainerRef.current;
-      const activeItem = activeLyricRef.current;
-      const scrollTarget = activeItem.offsetTop - container.offsetHeight / 2 + activeItem.offsetHeight / 2;
-      container.scrollTo({ top: scrollTarget, behavior: 'smooth' });
-    }
-  }, [activeLyricIndex, activeTab]);
+    const container=lyricContainerRef.current;
+    if(!container||activeTab!=='lyrics')return;
+    let timer:ReturnType<typeof setTimeout>;
+    const center=()=>{
+      clearTimeout(timer);
+      if(document.hidden)return;
+      const delay=manualUntil.current-Date.now();
+      if(delay>0){timer=setTimeout(center,delay);return;}
+      const item=activeLyricRef.current;
+      const top=item?item.offsetTop-(container.clientHeight-item.offsetHeight)/2:0;
+      container.scrollTo({top,behavior:!item||window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    };
+    center();
+    document.addEventListener('visibilitychange',center);
+    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',center)};
+  }, [activeLyricIndex,activeTab,currentSong?.src,parsedLyrics]);
 
   const formatTime = (time: number) => {
     if (!time || isNaN(time)) return "0:00";
@@ -57,10 +70,12 @@ export default function MusicClient() {
                                 const isActive = index === activeLyricIndex;
                                 return (
                                   <div key={index} ref={isActive ? activeLyricRef : null}
-                                    className={`transition-all duration-700 cursor-pointer px-2 md:px-4 rounded-2xl ${isActive ? 'opacity-100 scale-105 py-2 md:py-3 bg-white/10' : 'opacity-65 hover:opacity-90'}`}
-                                    onClick={() => line.time>=0 && duration > 0 && handleSeek({ target: { value: String((line.time / duration) * 100) } } as any)}
-                                  >
-                                    <p className={`font-bold tracking-tight leading-relaxed transition-all duration-700 ${isActive ? 'text-lg md:text-2xl text-indigo-600 dark:text-indigo-400' : 'text-sm md:text-lg text-slate-700 dark:text-slate-300'}`} style={isActive ? { textShadow: '0 0 20px rgba(99,102,241,0.15)' } : {}}>{line.text}</p>
+                                    className="lyric-row" data-active={isActive}>
+                                    <p><button type="button" aria-current={isActive?'true':undefined}
+                                      disabled={line.time<0||duration<=0}
+                                      onClick={()=>{manualUntil.current=0;handleSeek({target:{value:String((line.time/duration)*100)}} as React.ChangeEvent<HTMLInputElement>)}}>
+                                      {line.text}
+                                    </button></p>
                                   </div>
                                 );
                               }) : null,
@@ -72,18 +87,18 @@ export default function MusicClient() {
                           if(query && !(song.title+' '+song.artist).toLowerCase().includes(query))return null;
                           const isPlayingThis = (originalIndex === currentIndex);
                           return (
-                            <motion.button type="button" layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} key={song.id+"-"+originalIndex} onClick={() => playSong(originalIndex)} className={`group w-full text-left flex items-center justify-between p-3 md:p-4 rounded-xl md:rounded-2xl cursor-pointer transition-all border ${isPlayingThis ? 'bg-white/60 dark:bg-slate-700/80 shadow-md border-indigo-500/30' : 'border-transparent hover:bg-white/30 dark:hover:bg-slate-700/40'}`}>
+                            <motion.button type="button" initial={reduceMotion?false:{opacity:0.75,y:4}} animate={{opacity:1,y:0}} transition={{duration:reduceMotion?0:.16}} key={song.id+"-"+originalIndex} onClick={() => playSong(originalIndex)} className={`group w-full text-left flex items-center justify-between p-3 md:p-4 rounded-xl md:rounded-2xl cursor-pointer transition-all border ${isPlayingThis ? 'bg-white/60 dark:bg-slate-700/80 shadow-md border-indigo-500/30' : 'border-transparent hover:bg-white/30 dark:hover:bg-slate-700/40'}`}>
                               <div className="flex items-center gap-3 md:gap-4 w-[85%]">
                                 <div className="relative w-10 h-10 md:w-12 md:h-12 shrink-0 rounded-lg md:rounded-xl overflow-hidden shadow-sm">
                                   <img loading="lazy" decoding="async" src={song.cover} alt="" className="w-full h-full object-cover" />
-                                  {isPlayingThis && isPlaying && <div className="absolute inset-0 bg-black/40 flex items-center justify-center backdrop-blur-[1px]"><div className="flex gap-[3px] items-end h-2 md:h-3"><span className="w-0.5 bg-white rounded-full animate-[bounce_1s_infinite_0ms]" /><span className="w-0.5 bg-white rounded-full animate-[bounce_1s_infinite_200ms]" /><span className="w-0.5 bg-white rounded-full animate-[bounce_1s_infinite_400ms]" /></div></div>}
+                                  {isPlayingThis && isPlaying && <div className="absolute inset-0 bg-black/40 flex items-center justify-center backdrop-blur-[1px]"><div className="flex gap-[3px] items-end h-2 md:h-3"><span className="w-0.5 bg-white rounded-full motion-safe:animate-[bounce_1s_infinite_0ms]" /><span className="w-0.5 bg-white rounded-full motion-safe:animate-[bounce_1s_infinite_200ms]" /><span className="w-0.5 bg-white rounded-full motion-safe:animate-[bounce_1s_infinite_400ms]" /></div></div>}
                                 </div>
-                                <div className="flex flex-col truncate"><span className={`text-sm md:text-[15px] font-semibold truncate ${isPlayingThis ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-800 dark:text-slate-200'}`}>{song.title}</span><span className="text-[10px] md:text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">{song.artist}</span></div>
+                                <div className="flex flex-col truncate"><span className={`text-sm md:text-[15px] font-semibold truncate ${isPlayingThis ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-800 dark:text-slate-200'}`}>{song.title}</span><span className="text-[13px] font-medium text-slate-700 dark:text-slate-200 truncate mt-0.5">{song.artist}</span></div>
                               </div>
                             </motion.button>
                           );
                         });
-  },[activeTab,searchQuery,playlist,currentIndex,isPlaying,playSong]);
+  },[activeTab,searchQuery,playlist,currentIndex,isPlaying,playSong,reduceMotion]);
 
   if (isLoading || !currentSong) {
     return (
@@ -126,15 +141,15 @@ export default function MusicClient() {
                    <div className={`absolute inset-0 m-auto w-[85%] h-[85%] bg-indigo-500/25 blur-[35px] rounded-full transition-all duration-1000 z-0 ${isPlaying ? 'opacity-90 scale-105' : 'opacity-20 scale-100'}`}></div>
                    <div className="absolute inset-0 m-auto w-[90%] h-[90%] rounded-full shadow-[0_0_40px_-5px_rgba(99,102,241,0.4)] z-0"></div>
                    <motion.div className={`absolute inset-0 w-full h-full rounded-full border-[4px] md:border-[6px] border-white/80 dark:border-slate-600/80 shadow-2xl overflow-hidden transition-transform duration-700 z-10 rotating-disc ${isPlaying ? 'scale-100' : 'scale-95'}`}
-                     style={{ animationPlayState: isPlaying ? 'running' : 'paused' }}>
+                     style={{ animationPlayState: isPlaying&&!buffering ? 'running' : 'paused' }}>
                      <img src={songCover} alt="cover" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                      <div className="absolute inset-0 m-auto w-10 h-10 md:w-12 md:h-12 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md rounded-full z-30 shadow-inner border border-slate-300 dark:border-slate-700"></div>
                      <div className="absolute inset-0 z-20 rounded-full pointer-events-none opacity-20" style={{ background: 'conic-gradient(from 0deg, transparent, rgba(255,255,255,0.4), transparent, rgba(255,255,255,0.4), transparent)' }}></div>
                    </motion.div>
                 </div>
-                <div className="w-full text-center px-2 md:px-4 mb-2 md:mb-6">
+                <div key={currentSong.id} className="track-change w-full text-center px-2 md:px-4 mb-2 md:mb-6">
                   <h2 className="text-lg md:text-xl lg:text-2xl font-semibold text-slate-900 dark:text-white truncate drop-shadow-sm tracking-tight">{currentSong.title}</h2>
-                  <h2 className="text-xs md:text-sm font-bold text-slate-500 dark:text-slate-400 truncate mt-1 md:mt-2 tracking-normal">{currentSong.artist}</h2>
+                  <h2 className="text-sm md:text-base font-medium text-slate-700 dark:text-slate-200 truncate mt-1 md:mt-2 tracking-normal">{currentSong.artist}</h2>
                 </div>
               </div>
 
@@ -142,16 +157,16 @@ export default function MusicClient() {
                 {playbackError&&<div role="status" className="text-sm text-center mb-2">音频暂时无法播放，<button onClick={togglePlay} className="underline">重试</button></div>}
                 <div className="w-full flex flex-col gap-1.5 mb-6 md:mb-8 px-1 md:px-3">
                   <input aria-label="播放进度" type="range" min="0" max="100" value={progress || 0} onChange={handleSeek} className="w-full h-1 md:h-1.5 rounded-full appearance-none cursor-pointer" style={{ background: `linear-gradient(to right, #4f46e5 ${progress}%, rgba(0, 0, 0, 0.15) 0)` }} />
-                  <div className="flex justify-between text-[10px] md:text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
+                  <div className="flex justify-between text-[13px] font-medium text-slate-700 dark:text-slate-200 tabular-nums"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
                 </div>
                 <div className="w-full flex items-center justify-between px-1 md:px-2 lg:px-4">
                   <button onClick={togglePlayMode} className="p-2 transition-transform hover:scale-110">{getPlayModeIcon()}</button>
                   <div className="flex items-center gap-3 md:gap-4 lg:gap-6">
-                    <button aria-label="上一首歌曲" onClick={prevSong} className="p-2 text-slate-700 dark:text-slate-300 hover:text-indigo-500 transition-transform hover:scale-110"><SkipBack size={24} className="md:w-7 md:h-7" fill="currentColor" /></button>
-                    <button aria-label={isPlaying?'暂停音乐':'播放音乐'} onClick={togglePlay} className="w-14 h-14 md:w-16 md:h-16 lg:w-20 lg:h-20 flex items-center justify-center bg-indigo-500 text-white rounded-full hover:scale-105 shadow-xl shadow-indigo-500/40">
+                    <button disabled={!playerReady} aria-label="上一首歌曲" onClick={prevSong} className="p-2 text-slate-700 dark:text-slate-300 hover:text-indigo-500 transition-transform hover:scale-110"><SkipBack size={24} className="md:w-7 md:h-7" fill="currentColor" /></button>
+                    <button disabled={!playerReady} aria-label={isPlaying?'暂停音乐':'播放音乐'} onPointerEnter={prepareTrack} onFocus={prepareTrack} onPointerDown={prepareTrack} aria-busy={buffering} onClick={togglePlay} className="player-action w-14 h-14 md:w-16 md:h-16 lg:w-20 lg:h-20 flex items-center justify-center bg-indigo-500 text-white rounded-full hover:scale-105 shadow-xl shadow-indigo-500/40">
                       {isPlaying ? <Pause size={28} className="md:w-8 md:h-8" fill="currentColor" /> : <Play size={28} className="md:w-8 md:h-8 ml-1" fill="currentColor" />}
                     </button>
-                    <button aria-label="下一首歌曲" onClick={nextSong} className="p-2 text-slate-700 dark:text-slate-300 hover:text-indigo-500 transition-transform hover:scale-110"><SkipForward size={24} className="md:w-7 md:h-7" fill="currentColor" /></button>
+                    <button disabled={!playerReady} aria-label="下一首歌曲" onClick={nextSong} className="p-2 text-slate-700 dark:text-slate-300 hover:text-indigo-500 transition-transform hover:scale-110"><SkipForward size={24} className="md:w-7 md:h-7" fill="currentColor" /></button>
                   </div>
                   <div className="flex items-center" onMouseLeave={() => setShowVolumeSlider(false)}>
                     <AnimatePresence>
@@ -170,8 +185,8 @@ export default function MusicClient() {
             {/* ====== 右侧/底部：歌词与歌单面板 ====== */}
             <div className="md:col-span-7 flex flex-col bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 rounded-[32px] shadow-2xl relative transition-colors duration-700 overflow-hidden h-[450px] md:h-auto shrink-0">
               <div className="flex items-center justify-center gap-1 p-1 mt-4 md:mt-6 mx-auto bg-white/50 dark:bg-slate-900/50 rounded-full shadow-inner border border-white/40 w-48 md:w-64 z-20 shrink-0">
-                <button onClick={() => setActiveTab('lyrics')} className={`flex-1 py-1.5 md:py-2 rounded-full font-semibold text-xs md:text-[13px] transition-all ${activeTab === 'lyrics' ? 'bg-indigo-500 text-white shadow-md' : 'text-slate-500'}`}>歌词</button>
-                <button onClick={() => setActiveTab('playlist')} className={`flex-1 py-1.5 md:py-2 rounded-full font-semibold text-xs md:text-[13px] transition-all ${activeTab === 'playlist' ? 'bg-indigo-500 text-white shadow-md' : 'text-slate-500'}`}>歌单</button>
+                <button onClick={() => setActiveTab('lyrics')} className={`flex-1 py-1.5 md:py-2 rounded-full font-semibold text-sm transition-colors ${activeTab === 'lyrics' ? 'bg-indigo-500 text-white shadow-md' : 'text-slate-700 dark:text-slate-200'}`}>歌词</button>
+                <button onClick={() => setActiveTab('playlist')} className={`flex-1 py-1.5 md:py-2 rounded-full font-semibold text-sm transition-colors ${activeTab === 'playlist' ? 'bg-indigo-500 text-white shadow-md' : 'text-slate-700 dark:text-slate-200'}`}>歌单</button>
               </div>
 
               <div className="flex-1 relative mt-2 flex flex-col overflow-hidden">
@@ -179,8 +194,8 @@ export default function MusicClient() {
                   <div className="absolute inset-0 flex flex-col h-full animate-in fade-in duration-300">
                     <div className="absolute top-0 left-0 right-0 h-32 md:h-40 bg-gradient-to-b from-white/40 dark:from-slate-800/60 to-transparent z-10 pointer-events-none" />
                     <div className="absolute bottom-0 left-0 right-0 h-32 md:h-40 bg-gradient-to-t from-white/40 dark:from-slate-800/60 to-transparent z-10 pointer-events-none" />
-                    <div ref={lyricContainerRef} className="h-full overflow-y-auto no-scrollbar scroll-smooth relative px-4 md:px-6 lyric-mask-container">
-                        <div className="py-[30vh] md:py-[35vh] flex flex-col gap-4 md:gap-6 text-center lg:px-10">
+                    <div ref={lyricContainerRef} onWheel={browseLyrics} onTouchMove={browseLyrics} onKeyDown={browseLyrics} className="h-full overflow-y-auto no-scrollbar relative px-4 md:px-6 lyric-mask-container">
+                        <div className="lyric-flow flex flex-col gap-3 md:gap-4 text-center lg:px-10">
                             {parsedLyrics.length > 0 ? lyricRows : (
                               <div className="h-full flex items-center justify-center">
                                  <div className="flex flex-col items-center gap-3 md:gap-4">
@@ -222,8 +237,7 @@ export default function MusicClient() {
       </PageTransition>
 
       <style jsx global>{`
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .rotating-disc { animation: spin 20s linear infinite; }
+
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .lyric-mask-container {

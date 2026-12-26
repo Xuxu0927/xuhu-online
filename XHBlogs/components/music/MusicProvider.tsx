@@ -1,6 +1,8 @@
 "use client";
 import {useSiteData} from "@/components/SiteConfigProvider";
 import {usePathname} from 'next/navigation';
+import {playbackSource,canPrepareTrack} from '@/lib/track-start';
+import './playback.css';
 import {useSongLyrics} from './useSongLyrics';
 
 import { createContext, useContext, useState, useRef, useEffect, useCallback, useMemo, ReactNode } from 'react';
@@ -18,7 +20,7 @@ function safeMediaUrl(value:unknown):value is string {
   try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password;}catch{return false;}
 }
 function localSongs(tracks:ReturnType<typeof useSiteData>['config']['uploadedMusic']):Song[]{
-  return (Array.isArray(tracks)?tracks:[]).filter(track=>track&&safeMediaUrl(track.url)).map(track=>({id:track.id,title:track.title||'未知歌曲',artist:track.artist||'未知歌手',cover:safeMediaUrl(track.cover)?track.cover:FALLBACK_COVER,src:track.url,lyricUrl:track.lyricVersion?'/api/music/lyrics?track='+encodeURIComponent(track.id)+'&v='+track.lyricVersion:''}));
+  return (Array.isArray(tracks)?tracks:[]).filter(track=>track&&safeMediaUrl(track.url)).map(track=>({id:track.id,title:track.title||'未知歌曲',artist:track.artist||'未知歌手',cover:safeMediaUrl(track.cover)?track.cover:FALLBACK_COVER,src:playbackSource(track.url),lyricUrl:track.lyricVersion?'/api/music/lyrics?track='+encodeURIComponent(track.id)+'&v='+track.lyricVersion:''}));
 }
 
 interface MusicContextType {
@@ -42,6 +44,9 @@ interface MusicContextType {
   isMuted: boolean;
   playMode: PlayMode;
 
+  prepareTrack: () => void;
+  buffering: boolean;
+  playerReady: boolean;
   togglePlay: () => void;
   nextSong: () => void;
   prevSong: () => void;
@@ -53,7 +58,7 @@ interface MusicContextType {
 }
 
 const MusicContext = createContext<MusicContextType | null>(null);
-type CompactMusicState = Pick<MusicContextType, 'currentSong' | 'isPlaying' | 'currentLyric' | 'isLoading' | 'togglePlay' | 'nextSong'>;
+type CompactMusicState = Pick<MusicContextType, 'currentSong' | 'isPlaying' | 'currentLyric' | 'isLoading' | 'togglePlay' | 'nextSong' | 'prepareTrack' | 'buffering'>;
 const CompactMusicContext = createContext<CompactMusicState | null>(null);
 
 export function MusicProvider({ children }: { children: ReactNode }) {
@@ -78,9 +83,28 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const [playMode, setPlayMode] = useState<PlayMode>('loop');
 
   const audioRef = useRef<HTMLAudioElement>(null);
+  const playRequest=useRef(0);
+  const [buffering,setBuffering]=useState(false);
+  const [prepared,setPrepared]=useState('');
+  const [selecting,setSelecting]=useState(true);
   const userSelected=useRef(false);
   const musicSettings=useMemo(()=>JSON.stringify([siteConfig.cloudMusicIds,siteConfig.uploadedMusic]),[siteConfig.cloudMusicIds,siteConfig.uploadedMusic]);
   const currentSong = playlist[currentIndex];
+  const source=currentSong?.src;
+  const prepareTrack=useCallback(()=>{
+    if(!initialized || !source || document.hidden || !canPrepareTrack(source,navigator))return;
+    setPrepared(source);
+  },[source,initialized]);
+
+  // Only the dedicated player primes the selected song on entry. Elsewhere
+  // the same audio element waits for a gesture on its playback control.
+  useEffect(()=>{
+    if(pathname!='/music'||selecting||isPlaying)return;
+    prepareTrack();
+    document.addEventListener('visibilitychange',prepareTrack);
+    return ()=>document.removeEventListener('visibilitychange',prepareTrack);
+  },[pathname,selecting,isPlaying,prepareTrack]);
+
   const showLyrics=initialized&&(isPlaying||pathname==='/'||pathname==='/music');
   const {lines:lyrics,waiting,failed:lyricError,retry:retryLyrics}=useSongLyrics(currentSong?.lyricUrl||'',showLyrics);
   const lyricIndex=activeLyricIndex(lyrics,currentTime);
@@ -125,8 +149,10 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    if (siteConfig.cloudMusicIds?.length > 0) void fetchMusicData().finally(()=>clearTimeout(timeout));
-    else {clearTimeout(timeout);setIsLoading(false);}
+    if (siteConfig.cloudMusicIds?.length > 0) {
+      setSelecting(true);
+      void fetchMusicData().finally(()=>{clearTimeout(timeout);if(isMounted)setSelecting(false)});
+    } else {clearTimeout(timeout);setSelecting(false);setIsLoading(false);}
 
     return () => { isMounted=false;clearTimeout(timeout);controller.abort(); };
   }, [musicSettings,attempt]);
@@ -136,17 +162,29 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     setCurrentTime(0);setDuration(0);setProgress(0);
   }, [currentSong?.src]);
 
+  const startAudio=useCallback((audio:HTMLAudioElement)=>{
+    const request=++playRequest.current;
+    if(audio.error)audio.load();
+    setBuffering(true);
+    // Keep the first play inside the user gesture, including on iOS.
+    audio.play().catch(()=>{
+      if(request!==playRequest.current || audio!==audioRef.current)return;
+      setIsPlaying(false);setBuffering(false);setPlaybackError(true);
+    });
+  },[]);
+
   useEffect(()=>{
     const audio=audioRef.current;
-    if(!audio||!currentSong)return;
-    let active=true;
+    if(!audio||!source)return;
     if(isPlaying){
-      if(audio.error)audio.load();
-      audio.play().catch(()=>{if(active){setIsPlaying(false);setPlaybackError(true);}});
+      // A different track needs to start after React has assigned its src.
+      // play() clears paused synchronously, so a direct click is not replayed.
+      if(audio.paused)startAudio(audio);
+    }else{
+      ++playRequest.current;
+      audio.pause();setBuffering(false);
     }
-    else audio.pause();
-    return ()=>{active=false;};
-  },[currentSong?.src,isPlaying]);
+  },[source,isPlaying,startAudio]);
 
   // 🌟 4. 同步音量到 audio 元素
   useEffect(() => {
@@ -157,16 +195,21 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   const togglePlay = useCallback(() => {
     userSelected.current=true;
-    if(currentSong&&audioRef.current){
-      setPlaybackError(false);
-      setIsPlaying(!isPlaying);
-    }
-  }, [currentSong, isPlaying]);
+    const audio=audioRef.current;
+    if(!currentSong||!audio)return;
+    setPlaybackError(false);
+    if(isPlaying){
+      ++playRequest.current;
+      audio.pause();setBuffering(false);
+    }else startAudio(audio);
+    setIsPlaying(!isPlaying);
+  }, [currentSong,isPlaying,startAudio]);
 
   // 🌟 5. 重写 nextSong，加入对随机模式的处理
   const nextSong = useCallback(() => {
     userSelected.current=true;
     if(!playlist.length)return;
+    if(playlist.length>1)++playRequest.current;
     if (playMode === 'random') {
       setCurrentIndex(prev=>(prev+1+Math.floor(Math.random()*Math.max(1,playlist.length-1)))%playlist.length);
     } else {
@@ -177,8 +220,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const prevSong = () => {
     userSelected.current=true;
     if(!playlist.length)return;
+    if(playlist.length>1)++playRequest.current;
     if (playMode === 'random') {
-      setCurrentIndex(Math.floor(Math.random() * playlist.length));
+      setCurrentIndex(prev=>(prev+1+Math.floor(Math.random()*Math.max(1,playlist.length-1)))%playlist.length);
     } else {
       setCurrentIndex((prev) => (prev - 1 + playlist.length) % playlist.length);
     }
@@ -188,10 +232,15 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const playSong = useCallback((index: number) => {
     if(!Number.isInteger(index)||index<0||index>=playlist.length)return;
     userSelected.current=true;
+    if(index===currentIndex){
+      if(!isPlaying)togglePlay();
+      return;
+    }
+    ++playRequest.current;
     setCurrentIndex(index);
     setPlaybackError(false);
     setIsPlaying(true);
-  },[playlist.length]);
+  },[playlist.length,currentIndex,isPlaying,togglePlay]);
 
   const handleTimeUpdate = () => {
     if (audioRef.current) {
@@ -243,8 +292,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   };
 
 
-  const compactState = useMemo(() => ({currentSong, isPlaying, currentLyric, isLoading, togglePlay, nextSong}),
-    [currentSong, isPlaying, currentLyric, isLoading, togglePlay, nextSong]);
+  const compactState = useMemo(() => ({currentSong, isPlaying, currentLyric, isLoading, togglePlay, nextSong, prepareTrack, buffering}),
+    [currentSong, isPlaying, currentLyric, isLoading, togglePlay, nextSong, prepareTrack, buffering]);
 
   return (
     <MusicContext.Provider value={{
@@ -252,16 +301,17 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         lyrics,lyricIndex,lyricError,retryLyrics,playbackError,listError,retryList:()=>setAttempt(n=>n+1),
         volume, isMuted, playMode, // 暴露新状态
         togglePlay, nextSong, prevSong, handleSeek,
-        playSong, setVolume, toggleMute, togglePlayMode // 暴露新方法
+        playSong, prepareTrack, buffering, playerReady:initialized, setVolume, toggleMute, togglePlayMode // 暴露新方法
     }}>
       <CompactMusicContext.Provider value={compactState}>{children}</CompactMusicContext.Provider>
       {currentSong && (
         <audio
           ref={audioRef}
           src={currentSong.src}
-          preload={isPlaying ? 'metadata' : 'none'}
-          onError={()=>{setIsPlaying(false);setPlaybackError(true);}}
-          onPlaying={()=>setPlaybackError(false)}
+          preload={isPlaying||prepared===currentSong.src?'metadata':'none'}
+          onError={()=>{if(isPlaying){setIsPlaying(false);setBuffering(false);setPlaybackError(true);}}}
+          onWaiting={()=>{if(isPlaying)setBuffering(true)}}
+          onPlaying={()=>{setBuffering(false);setPlaybackError(false)}}
           onTimeUpdate={handleTimeUpdate}
           onEnded={handleEnded} // 使用我们重写的结束处理
           onLoadedMetadata={handleTimeUpdate}

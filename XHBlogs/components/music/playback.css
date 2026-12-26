@@ -1,0 +1,34 @@
+/* One motion for each change in state. No layout animation on lyric ticks. */
+.player-action {position:relative}
+.music-typography .player-action:disabled {cursor:progress;opacity:.75}
+.player-action[aria-busy=true]::after {
+  content:"";position:absolute;inset:-4px;border-radius:50%;
+  border:2px solid currentColor;border-inline-start-color:transparent;
+  pointer-events:none;
+}
+.lyric-flow {padding-block:225px}
+.lyric-mask-container{container-type:size}
+@supports (padding:1cqh){.lyric-flow{padding-block:50cqh}}
+.lyric-row {color:#334155;opacity:.78;transform-origin:center;padding-inline:4%}
+.dark .lyric-row {color:#d6deea}
+.lyric-row p {font-weight:700;font-size:clamp(16px,1.45vw,20px);line-height:1.55}
+.lyric-row button {padding:6px 0;min-height:42px;font:inherit;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.lyric-row button:disabled {cursor:default}
+.lyric-row:is(:hover,:focus-within),.lyric-row[data-active=true] {opacity:1}
+.lyric-row[data-active=true] {color:#4338ca}
+.dark .lyric-row[data-active=true] {color:#b6c4ff}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes player-ring {to{transform:rotate(1turn)}}
+  @keyframes player-disc {to{rotate:1turn}}
+  @keyframes track-arrive {from{opacity:.65;transform:translateY(4px)}}
+  .music-typography .rotating-disc {animation:player-disc 24s linear infinite}
+  .track-change {animation:track-arrive .2s cubic-bezier(.2,.7,.3,1)}
+  .music-typography .player-action,.floating-music .player-action {transition:transform .16s ease, background-color .16s ease}
+  .player-action[aria-busy=true]::after {animation:player-ring .8s linear .2s infinite}
+  .music-typography .player-action:active,.floating-music .player-action:active {transform:scale(.94)}
+  .lyric-row {transition:color .18s ease,opacity .18s ease,transform .22s cubic-bezier(.2,.7,.3,1)}
+  .lyric-row[data-active=true] {transform:scale(1.055)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .music-typography .player-action:hover {scale:1;transform:none}
+}

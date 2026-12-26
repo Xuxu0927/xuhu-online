@@ -2,12 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {Readable} from 'node:stream';
 import {getContentRoot} from '@/lib/content';
+import {mp3PlaybackOffset} from '@/lib/mp3-playback';
 const mediaTypes:Record<string,string>={jpg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',flac:'audio/flac'};
 type Context={params:Promise<{path:string[]}>};
 
 async function serve(request:Request,context:Context,head=false){
  const requested=(await context.params).path;
- const segments=requested.length===3&&['articles','about','chapters'].includes(requested[0])&&/^[\p{L}\p{N}_-]{1,120}$/u.test(requested[1])?[requested[2]]:requested;
+ const playback=requested.length===2&&requested[0]==='playback'&&/^[a-f0-9]{32}\.mp3$/.test(requested[1]);
+ const classified=requested.length===3&&['articles','about','chapters'].includes(requested[0])&&/^[\p{L}\p{N}_-]{1,120}$/u.test(requested[1]);
+ const segments=playback?[requested[1]]:classified?[requested[2]]:requested;
  const missing=()=>new Response('Not found',{status:404,headers:{'Cache-Control':'no-store'}});
  if(segments.length!==1||!/^([a-f0-9]{32}\.(jpg|png|webp|gif|mp3|wav|ogg|m4a|flac)|[a-f0-9]{32}-r\d+(?:-(?:640|960))?\.webp|scenery-[a-f0-9]{32}(?:-640|-960)?\.webp)$/.test(segments[0]))return missing();
  let descriptor:number|undefined;
@@ -19,10 +22,23 @@ async function serve(request:Request,context:Context,head=false){
   descriptor=fs.openSync(file,'r');
   const stat=fs.fstatSync(descriptor);
   if(!stat.isFile())return missing();
-  const size=stat.size;
+  // All client offsets (including suffix ranges and 416) refer to the
+  // playback representation. Translate only when reading the descriptor.
+  const offset=playback?mp3PlaybackOffset(descriptor,stat.size):0;
+  const size=stat.size-offset;
   const headers=new Headers({'Content-Type':mediaTypes[path.extname(segments[0]).slice(1)],'X-Content-Type-Options':'nosniff','Cache-Control':'public,max-age=86400','Accept-Ranges':'bytes','Vary':'Range'});
   let start=0,end=size-1,status=200;
-  const range=request.headers.get('range');
+  let range=request.headers.get('range');
+  if(playback){
+   // Upload names are immutable. Allow a browser to combine successive
+   // partial responses of this representation, never of the original MP3.
+   const etag='"play-v1-'+segments[0]+'-'+stat.mtimeMs+'-'+offset+'-'+size+'"';
+   headers.delete('Vary');
+   headers.set('ETag',etag);
+   headers.set('X-Accel-Buffering','no');
+   const validator=request.headers.get('if-range');
+   if(validator&&validator!==etag)range=null;
+  }
   if(range){
    const match=/^bytes=(\d*)-(\d*)$/.exec(range);
    const invalid=()=>new Response(null,{status:416,headers:{'Content-Range':`bytes */${size}`,'Cache-Control':'no-store','Accept-Ranges':'bytes'}});
@@ -35,9 +51,12 @@ async function serve(request:Request,context:Context,head=false){
   const length=Math.max(0,end-start+1);headers.set('Content-Length',String(length));
   if(head)return new Response(null,{status,headers});
   if(length===0)return new Response(null,{status,headers});
-  const stream=fs.createReadStream(file,{fd:descriptor,autoClose:true,start,end});
+  const stream=fs.createReadStream(file,{fd:descriptor,autoClose:true,start:start+offset,end:end+offset});
   descriptor=undefined;
-  return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>,{status,headers});
+  // The default Web Streams strategy counts chunks, not bytes. Bound
+  // read-ahead even if the client pauses or the connection is slow.
+  const body=Readable.toWeb(stream,{strategy:{highWaterMark:128*1024,size:(chunk:Uint8Array)=>chunk.byteLength}});
+  return new Response(body as ReadableStream<Uint8Array>,{status,headers});
  }catch{return missing();}
  finally{if(descriptor!==undefined)fs.closeSync(descriptor);}
 }

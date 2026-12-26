@@ -1,3 +1,11 @@
+/* Secondary labels on glass cards must stay readable over both themes. */
+#app-mount-root .surface-meta {
+  font:500 13px/1.55 "Segoe UI",var(--font-body);
+  color:#334155;
+  letter-spacing:normal;
+}
+.dark #app-mount-root .surface-meta {color:#d2deef}
+#app-mount-root .surface-meta.date-time {font-variant-numeric:tabular-nums}
 /* Date labels use a quiet, readable UI face independent of article typography. */
 .date-time, time {
   font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif !important;
@@ -9,4 +17,13 @@
   border-color: transparent;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+.latest-posts .date-time {
+  font-family: "Segoe UI", "XH Reading Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif !important;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: normal;
+  color: #f8fafc;
+  text-shadow: 0 1px 4px rgb(2 6 23 / .5);
 }

@@ -1,19 +1,20 @@
 "use client";
 
 import {formatArticleDate} from '@/lib/dates';
-import { motion } from "framer-motion";
+import { motion,useReducedMotion } from "framer-motion";
 import Link from "next/link";
 
 export default function TimelineNode({ post, index }: { post: any, index: number }) {
   // 判断是放在左边还是右边（偶数左，奇数右）
+  const reduce=useReducedMotion();
   const isLeft = index % 2 === 0;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 50 }}
+      initial={reduce?false:{opacity:.85,y:8}}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
+      transition={{ duration: reduce?0:.22, ease: "easeOut" }}
       className={`mb-12 flex justify-between items-center w-full ${isLeft ? 'md:flex-row-reverse' : 'flex-row'}`}
     >
       {/* 留出对面的一半空白 */}
@@ -24,14 +25,14 @@ export default function TimelineNode({ post, index }: { post: any, index: number
 
       {/* 卡片实体 */}
       <Link prefetch={false} href={`/posts/${post.slug}`} className="order-1 w-full md:w-5/12 group">
-        <div className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-lg rounded-3xl shadow-lg border border-white/60 dark:border-white/10 transition-all duration-500 hover:scale-[1.03] hover:bg-white/70 dark:hover:bg-slate-800/70 hover:shadow-2xl overflow-hidden flex flex-col">
+        <div className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-lg rounded-3xl shadow-lg border border-white/60 dark:border-white/10 motion-safe:transition-transform duration-200 motion-safe:hover:-translate-y-1 overflow-hidden flex flex-col">
 
           {/* 上半部分：封面图 */}
           <div className="w-full h-40 sm:h-48 overflow-hidden relative bg-slate-200 dark:bg-slate-700">
             <img
               src={post.cover}
               alt={post.title}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+              className="w-full h-full object-cover motion-safe:transition-transform duration-300 motion-safe:group-hover:scale-[1.025]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none"></div>
           </div>
@@ -39,7 +40,7 @@ export default function TimelineNode({ post, index }: { post: any, index: number
           {/* 下半部分：文本信息 */}
           <div className="p-6">
             <div className="flex items-center justify-between mb-3">
-              <div className="date-time text-indigo-600 dark:text-indigo-400 text-[11px] flex items-center gap-1 uppercase">
+              <div className="date-time surface-meta flex items-center gap-1.5">
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                 {formatArticleDate(post.date)}
               </div>
@@ -55,7 +56,7 @@ export default function TimelineNode({ post, index }: { post: any, index: number
                 {post.tags.map((tag: string) => (
                   <span
                     key={tag}
-                    className="px-2 py-0.5 rounded-md text-[10px] font-black bg-indigo-500/10 text-indigo-600 dark:bg-indigo-400/10 dark:text-indigo-400 border border-indigo-500/10 dark:border-indigo-400/10"
+                    className="surface-meta break-all"
                   >
                     #{tag}
                   </span>
@@ -63,9 +64,9 @@ export default function TimelineNode({ post, index }: { post: any, index: number
               </div>
             )}
 
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2 font-medium">
+            {post.description && post.description!==post.title && <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed line-clamp-2">
               {post.description}
-            </p>
+            </p>}
           </div>
 
         </div>

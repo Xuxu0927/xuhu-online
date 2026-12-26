@@ -94,7 +94,7 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
         </div>
         <div className="flex flex-col">
           <h3 className="text-base md:text-lg font-black text-[#576b95] dark:text-[#7f99cc] tracking-wide">{authorName}</h3>
-          <div className="date-time flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] text-slate-400 mt-0.5 md:mt-1"><Clock size={10} className="md:w-3 md:h-3" /> {timeAgo(moment.date)}</div>
+          <div className="date-time flex items-center gap-1.5 md:gap-2 surface-meta mt-0.5 md:mt-1"><Clock size={13} className="md:w-3 md:h-3" /> {timeAgo(moment.date)}</div>
         </div>
       </div>
 
@@ -105,9 +105,9 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
       <div className="mt-4 flex items-center justify-between">
         <div className="min-w-0 flex-1 pr-2">
           {moment.location && (
-            <span className="inline-flex items-center gap-1 md:gap-1.5 text-[9px] md:text-[11px] font-bold px-2 md:px-3 py-1 md:py-1.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 max-w-full truncate border border-indigo-500/10">
+            <span className="inline-flex items-center gap-1 md:gap-1.5 surface-meta max-w-full">
               {/* 🌟 就是这里！shrink-0 已经乖乖放进 className 里面了 */}
-              <MapPin size={10} className="md:w-3 md:h-3 shrink-0" />
+              <MapPin size={13} className="md:w-3 md:h-3 shrink-0" />
               <span className="truncate">{moment.location}</span>
             </span>
           )}

@@ -49,8 +49,33 @@
 }
 @media (max-width: 640px) { :root { font-size: 16px; } }
 
+.site-sections a::after {
+  content:"";
+  position:absolute;
+  inset:auto 20% -3px;
+  height:2px;
+  border-radius:2px;
+  background:currentColor;
+  transform:scaleX(0);
+}
+.site-sections a:is([aria-current],:focus-visible)::after { transform:scaleX(1) }
 @media (prefers-reduced-motion:no-preference) {
+  .site-sections a::after {transition:transform 180ms cubic-bezier(.22,1,.36,1)}
   html.switching-theme body {transition:background-color .2s ease}
+  .site-view :is(.page-header, .album-heading) {
+    transition: opacity 170ms ease-out, translate 230ms cubic-bezier(.22,1,.36,1);
+    @starting-style { opacity:.76; translate:0 6px; }
+  }
+  .site-view :is(.page-sort-controls,.gallery-mode-controls) button {
+    transition:scale 140ms ease-out, background-color 160ms ease, color 160ms ease;
+  }
+  .site-view :is(.page-sort-controls,.gallery-mode-controls) button:active {scale:.96}
+  .site-view .series-article-row > svg { transition:translate 200ms cubic-bezier(.22,1,.36,1) }
+  .site-view .series-article-row:focus-visible > svg { translate:4px 0 }
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) {
+  .site-sections a:not([aria-current]):hover::after {transform:scaleX(.55)}
+  .site-view .series-article-row:hover > svg {translate:4px 0}
 }
 /* 3. 音乐播放器进度条样式 */
 input[type=range]::-webkit-slider-thumb {

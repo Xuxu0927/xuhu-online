@@ -8,19 +8,39 @@ export default function PublicMasonry({children,className='',testId}:{children:R
  return <div className={`public-masonry ${className}`} data-testid={testId}>{children}</div>;
 }
 
+// One observer for every public list. Its first report replaces a forced layout
+// read per card. Nothing is ever hidden while hydration or observation is pending.
+let observer:IntersectionObserver | undefined;
+function observeItem(node:HTMLDivElement){
+ const shared=observer??=new IntersectionObserver((entries,watch)=>{
+  for(const entry of entries){
+   const item=entry.target as HTMLDivElement;
+   if(!item.isConnected)continue;
+   if(!entry.isIntersecting && entry.boundingClientRect.top>=window.innerHeight){
+    item.dataset.reveal='below';
+    continue;
+   }
+   watch.unobserve(item);
+   if(entry.isIntersecting && item.dataset.reveal==='below' &&
+    !item.matches(':focus-within') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    item.dataset.reveal='enter';
+   }else{
+    delete item.dataset.reveal;
+   }
+  }
+ });
+ shared.observe(node);
+ return ()=>shared.unobserve(node);
+}
+
 export function MasonryItem({children}:{children:ReactNode}){
  const ref=useRef<HTMLDivElement>(null);
  useEffect(()=>{
   const node=ref.current;
   if(!node||!('IntersectionObserver' in window)||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  // Keep the initial viewport visible, including when JavaScript loads slowly.
-  if(node.getBoundingClientRect().top<window.innerHeight)return;
-  node.dataset.reveal='waiting';
-  const observer=new IntersectionObserver(entries=>{
-   if(entries.some(entry=>entry.isIntersecting)){node.dataset.reveal='visible';observer.disconnect();}
-  },{threshold:0,rootMargin:'0px 0px -24px 0px'});
-  observer.observe(node);
-  return()=>observer.disconnect();
+  return observeItem(node);
  },[]);
- return <div ref={ref} className="public-masonry-item">{children}</div>;
+ return <div ref={ref} className="public-masonry-item" onAnimationEnd={event=>{
+  if(event.target===event.currentTarget)delete event.currentTarget.dataset.reveal;
+ }}>{children}</div>;
 }

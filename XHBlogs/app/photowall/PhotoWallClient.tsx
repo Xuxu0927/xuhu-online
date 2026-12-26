@@ -56,7 +56,7 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
         <div className="page-shell">
 
           {!currentAlbum && (
-            <div className="animate-fade-in-up">
+            <div>
               <PageHeader title={config.galleryTitle||'光影画廊'} search={                <div className="relative w-full md:w-80 group">
                   <input
                     type="text"
@@ -97,25 +97,24 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
                       className="public-card group cursor-pointer flex flex-col items-center py-5 mb-8"
                     >
                       <div className="relative w-[85%] aspect-[4/3] mb-8">
-                        <div className="absolute inset-0 bg-slate-300 dark:bg-slate-700 rounded-[4px] shadow-md transform rotate-6 translate-x-4 translate-y-2 group-hover:rotate-12 group-hover:translate-x-8 transition-all duration-500 border-[6px] border-white dark:border-slate-200 overflow-hidden opacity-60">
+                        <div className="absolute inset-0 bg-slate-300 dark:bg-slate-700 rounded-[4px] shadow-md transform rotate-6 translate-x-4 translate-y-2 motion-safe:group-hover:rotate-12 motion-safe:group-hover:translate-x-8 motion-safe:transition-transform duration-300 border-[6px] border-white dark:border-slate-200 overflow-hidden opacity-60">
                            {album.photos[2] && <SiteImage src={album.photos[2].url} className="w-full h-full object-cover grayscale blur-[2px]" alt="" />}
                         </div>
-                        <div className="absolute inset-0 bg-slate-200 dark:bg-slate-600 rounded-[4px] shadow-lg transform -rotate-3 -translate-x-2 -translate-y-1 group-hover:-rotate-6 group-hover:-translate-x-6 transition-all duration-500 border-[6px] border-white dark:border-slate-200 overflow-hidden opacity-80 z-10">
+                        <div className="absolute inset-0 bg-slate-200 dark:bg-slate-600 rounded-[4px] shadow-lg transform -rotate-3 -translate-x-2 -translate-y-1 motion-safe:group-hover:-rotate-6 motion-safe:group-hover:-translate-x-6 motion-safe:transition-transform duration-300 border-[6px] border-white dark:border-slate-200 overflow-hidden opacity-80 z-10">
                            {album.photos[1] && <SiteImage src={album.photos[1].url} className="w-full h-full object-cover grayscale-[50%]" alt="" />}
                         </div>
-                        <div className="absolute inset-0 bg-white dark:bg-slate-200 rounded-[4px] shadow-2xl border-[6px] border-white dark:border-slate-200 overflow-hidden z-20 transform group-hover:-translate-y-2 group-hover:scale-105 transition-all duration-500 relative">
-                          <SiteImage src={album.cover} alt={album.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                        <div className="absolute inset-0 bg-white dark:bg-slate-200 rounded-[4px] shadow-2xl border-[6px] border-white dark:border-slate-200 overflow-hidden z-20 transform motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-[1.02] transition-all duration-500 relative">
+                          <SiteImage src={album.cover} alt={album.title} className="w-full h-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.025]" />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-5">
-                            <span className="text-white font-bold text-lg drop-shadow-md translate-y-2 group-hover:translate-y-0 transition-transform duration-500">{album.photos.length} 张照片</span>
-                            <span className="text-indigo-300 font-medium text-xs mt-1 drop-shadow-md translate-y-2 group-hover:translate-y-0 transition-transform duration-500 delay-75">Click to Open</span>
+                            <span className="text-white font-bold text-lg drop-shadow-md motion-safe:translate-y-1 motion-safe:group-hover:translate-y-0 motion-safe:transition-transform duration-200">{album.photos.length} 张照片</span>
                           </div>
                         </div>
                       </div>
 
                       <div className="text-center px-4 w-full">
-                        <div className="flex items-center justify-center gap-2 mb-1">
+                        <div className="flex flex-wrap items-center justify-center gap-2 mb-1">
                           <h2 className="text-xl font-bold text-slate-900 dark:text-white transition-colors group-hover:text-indigo-600 dark:group-hover:text-indigo-400">{album.title}</h2>
-                          <span className="date-time text-[10px] text-slate-500 dark:text-slate-400 px-2 py-0.5 uppercase">{album.date}</span>
+                          <span className="date-time surface-meta">{album.date}</span>
                         </div>
                         <p className="text-sm text-slate-600 dark:text-slate-400 whitespace-pre-wrap break-words">{album.description}</p>
                       </div>
@@ -134,8 +133,8 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
           )}
 
           {currentAlbum && (
-            <div className="animate-fade-in-up">
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-4 border-b border-slate-300/50 dark:border-slate-700/50 pb-6">
+            <div>
+              <div className="album-heading flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-4 border-b border-slate-300/50 dark:border-slate-700/50 pb-6">
                 <div>
                   <div className="flex items-center gap-4 mb-4">
                     <button
@@ -148,14 +147,14 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
                       返回画廊
                     </button>
                     <CopyGalleryLink href={galleryHref({...galleryRoot(viewMode),album:currentAlbum})} label="复制相册链接"/>
-                    <span className="date-time text-xs text-slate-400 dark:text-slate-500 uppercase">{currentAlbum.date}</span>
+                    <span className="date-time surface-meta">{currentAlbum.date}</span>
                   </div>
                   <h1 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white tracking-wider mb-2">{currentAlbum.title}</h1>
                   <p className="text-slate-600 dark:text-slate-400 font-medium text-lg">{currentAlbum.description}</p>
                 </div>
 
-                <div className="text-sm font-bold text-slate-500 dark:text-slate-400 bg-white/40 dark:bg-slate-800/40 backdrop-blur-md px-5 py-2.5 rounded-2xl border border-white/50 dark:border-white/10 shadow-sm">
-                  共 <span className="text-indigo-500 dark:text-indigo-400 text-lg">{currentAlbum.photos.length}</span> 瞬间
+                <div className="surface-meta whitespace-nowrap">
+                  {currentAlbum.photos.length} 张照片
                 </div>
               </div>
 
@@ -167,14 +166,6 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
         </div>
       </PageTransition>
 
-      <style jsx global>{`
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fade-in-up { animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
-      `}</style>
     </div>
   );
 }
