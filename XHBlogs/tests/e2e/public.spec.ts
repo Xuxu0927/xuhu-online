@@ -1,8 +1,8 @@
 import {test,expect} from '@playwright/test';
-for(const route of ['/','/timeline','/chatter','/moments','/photowall','/projects','/friends','/music','/about','/tree']){
+for(const route of ['/','/series','/timeline','/posts','/moments','/photowall','/projects','/friends','/music','/about']){
  test('public '+route,async({page})=>{
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
-  await page.goto(route,{waitUntil:'domcontentloaded'});
+  const response=await page.goto(route,{waitUntil:'domcontentloaded'});expect(response?.status()).toBe(200);
   await page.waitForTimeout(3000);
   await expect(page.locator('body')).toBeVisible();
   expect(errors).toEqual([]);

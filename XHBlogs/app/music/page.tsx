@@ -9,4 +9,4 @@ export function generateMetadata(){ return {
 export default function MusicPage() {
   return <MusicClient />;
 }
-export const dynamic="force-dynamic";
+export const revalidate=60;

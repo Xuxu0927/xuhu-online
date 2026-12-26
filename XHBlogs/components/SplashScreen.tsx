@@ -19,7 +19,7 @@ export default function SplashScreen() {
       setShow(true);
       const timer = setTimeout(() => {
         exitSplash();
-      }, 2200);
+      }, 450);
       return () => clearTimeout(timer);
     } else {
       // 容错处理：确保直接访问时类名存在
@@ -34,7 +34,7 @@ export default function SplashScreen() {
     // 【核心解封】：动画快结束时，给 html 加上类名，CSS 会自动把内容显示出来
     setTimeout(() => {
       document.documentElement.classList.add('splash-seen');
-    }, 500);
+    }, 100);
   };
 
   if (!isMounted) return null;
@@ -45,7 +45,7 @@ export default function SplashScreen() {
         <motion.div
           key="splash-screen-container"
           exit={{ opacity: 0, scale: 1.1, filter: "blur(20px)" }}
-          transition={{ duration: 0.8, ease: "easeInOut" }}
+          transition={{ duration: 0.35, ease: "easeInOut" }}
           className="fixed inset-0 z-[100000] flex flex-col items-center justify-center bg-white dark:bg-slate-950"
         >
           <div className="relative z-10 flex flex-col items-center">
@@ -57,7 +57,7 @@ export default function SplashScreen() {
                 className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 opacity-60 blur-[3px]"
               />
               <div className="relative w-full h-full rounded-full p-1.5 bg-white dark:bg-slate-900 shadow-xl">
-                <img src={siteConfig.avatarUrl} alt="Avatar" className="w-full h-full rounded-full object-cover" />
+                <img decoding="async" fetchPriority="high" width="320" height="320" src={siteConfig.avatarUrl} alt="Avatar" className="w-full h-full rounded-full object-cover" />
               </div>
             </div>
 
@@ -70,7 +70,7 @@ export default function SplashScreen() {
               <motion.div
                 initial={{ width: "0%" }}
                 animate={{ width: "100%" }}
-                transition={{ duration: 1.8, ease: "easeInOut" }}
+                transition={{ duration: 0.45, ease: "easeInOut" }}
                 className="absolute top-0 left-0 h-full bg-indigo-500 shadow-[0_0_12px_rgba(99,102,241,0.8)]"
               />
             </div>

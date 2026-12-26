@@ -1,14 +1,16 @@
 "use client";
+import PageHeader from '@/components/PageHeader';
 
+import {useSiteConfig} from '@/components/SiteConfigProvider';
+import {formatArticleDate} from '@/lib/dates';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import TimelineNode from './TimelineNode';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Sparkles, LayoutGrid, ListTree, Calendar, Hash, ArrowUp } from 'lucide-react';
+import { LayoutGrid, ListTree, Calendar, ArrowUp } from 'lucide-react';
 import Link from 'next/link';
 
-export default function TimelineClient({ posts: initialPosts, tags }: { posts: any[], tags: { name: string, count: number }[] }) {
-  const [posts, setPosts] = useState(initialPosts);
-  const [selectedTag, setSelectedTag] = useState<string>('All');
+export default function TimelineClient({ posts }: { posts: any[] }) {
+  const siteConfig=useSiteConfig();
   const [searchQuery, setSearchQuery] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -53,11 +55,7 @@ export default function TimelineClient({ posts: initialPosts, tags }: { posts: a
     );
   }, [posts, searchQuery]);
 
-  const timelinePosts = useMemo(() => {
-    return posts.filter(post => {
-      return selectedTag === 'All' || post.tags?.includes(selectedTag);
-    });
-  }, [posts, selectedTag]);
+  const timelinePosts = posts;
 
   const handleGridScroll = () => {
     if (gridScrollRef.current) {
@@ -76,18 +74,18 @@ export default function TimelineClient({ posts: initialPosts, tags }: { posts: a
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto mt-28 px-4 sm:px-10 relative z-10">
+    <div className="page-shell">
 
-      <div className="text-center mb-12 relative z-20">
-        <h1 className="text-5xl font-black text-slate-900 dark:text-white tracking-tighter mb-4">归档与探索</h1>
-        <p className="text-slate-500 dark:text-slate-400 font-medium flex items-center justify-center gap-2 italic">
-          <Sparkles size={16} className="text-indigo-500" /> 总计 {posts.length} 篇研究记录
-        </p>
-      </div>
-
-      <div className="flex flex-col items-center gap-8 mb-16 relative z-[99]">
-
-        <div className="relative w-full max-w-lg group" ref={searchContainerRef}>
+      <PageHeader title={siteConfig.archivesTitle} tools={          <div className="flex bg-white/50 dark:bg-slate-900/50 p-1 rounded-2xl shadow-inner shrink-0">
+            <button onClick={() => setViewMode('timeline')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'timeline' ? 'bg-white dark:bg-slate-700 text-indigo-500 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
+              <ListTree size={16} />
+              <span>中枢链路</span>
+            </button>
+            <button onClick={() => setViewMode('card')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'card' ? 'bg-white dark:bg-slate-700 text-indigo-500 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
+              <LayoutGrid size={16} />
+              <span>矩阵网格</span>
+            </button>
+          </div>} search={        <div className="relative w-full max-w-lg group" ref={searchContainerRef}>
           <input
             type="text"
             placeholder="搜寻被封存的知识..."
@@ -97,9 +95,8 @@ export default function TimelineClient({ posts: initialPosts, tags }: { posts: a
               setIsDropdownOpen(true);
             }}
             onFocus={() => setIsDropdownOpen(true)}
-            className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-2xl px-6 py-4 pl-14 text-slate-800 dark:text-white shadow-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all placeholder-slate-400 font-medium relative z-20"
+            className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-2xl px-6 py-4 text-slate-800 dark:text-white shadow-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all placeholder-slate-400 font-medium relative z-20"
           />
-          <Search className="w-6 h-6 absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors z-20" />
 
           <AnimatePresence>
             {isDropdownOpen && searchQuery.trim() !== '' && (
@@ -113,7 +110,7 @@ export default function TimelineClient({ posts: initialPosts, tags }: { posts: a
                 {searchResults.length > 0 ? (
                   <div className="flex flex-col py-2">
                     {searchResults.map((post) => (
-                      <Link
+                      <Link prefetch={false}
                         href={`/posts/${post.slug}`}
                         key={post.slug}
                         onClick={() => setIsDropdownOpen(false)}
@@ -123,8 +120,8 @@ export default function TimelineClient({ posts: initialPosts, tags }: { posts: a
                           <h4 className="text-base font-bold text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1 pr-4">
                             {post.title}
                           </h4>
-                          <span className="text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md shrink-0">
-                            {post.date.split(' ')[0]}
+                          <span className="date-time text-[10px] text-slate-400 px-2 py-1 shrink-0">
+                            {formatArticleDate(post.date)}
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 leading-relaxed">
@@ -141,34 +138,7 @@ export default function TimelineClient({ posts: initialPosts, tags }: { posts: a
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
-
-        <div className="w-full flex flex-col md:flex-row justify-between items-center gap-6 bg-white/30 dark:bg-slate-800/30 backdrop-blur-md p-4 rounded-3xl border border-white/20 dark:border-white/5">
-          <div className="flex flex-wrap justify-center md:justify-start gap-2 flex-1">
-            <button onClick={() => setSelectedTag('All')} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${selectedTag === 'All' ? 'bg-indigo-500 text-white shadow-md' : 'bg-white/50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 hover:bg-white'}`}>
-              全部档案
-            </button>
-            {tags.map(tag => (
-              <button key={tag.name} onClick={() => setSelectedTag(tag.name)} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${selectedTag === tag.name ? 'bg-indigo-500 text-white shadow-md' : 'bg-white/50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 hover:bg-white'}`}>
-                {tag.name} <span className="opacity-50 ml-1">{tag.count}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* 🌟 核心魔法 2：隐藏手机端的视图切换按钮 (hidden md:flex) */}
-          <div className="hidden md:flex bg-white/50 dark:bg-slate-900/50 p-1 rounded-2xl shadow-inner shrink-0">
-            <button onClick={() => setViewMode('timeline')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'timeline' ? 'bg-white dark:bg-slate-700 text-indigo-500 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
-              <ListTree size={16} />
-              <span>中枢链路</span>
-            </button>
-            <button onClick={() => setViewMode('card')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'card' ? 'bg-white dark:bg-slate-700 text-indigo-500 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
-              <LayoutGrid size={16} />
-              <span>矩阵网格</span>
-            </button>
-          </div>
-        </div>
-
-      </div>
+        </div>}/>
 
       <AnimatePresence mode="wait">
 
@@ -200,14 +170,14 @@ export default function TimelineClient({ posts: initialPosts, tags }: { posts: a
                   <motion.div key={post.slug} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, delay: idx * 0.05 }}>
                     <div className="bg-white/60 dark:bg-slate-800/70 backdrop-blur-xl border border-white/50 dark:border-slate-700/50 rounded-2xl md:rounded-3xl overflow-hidden shadow-lg flex flex-col h-full group relative hover:-translate-y-1 transition-transform duration-300">
 
-                      <Link href={`/posts/${post.slug}`} className="block flex-1 flex flex-col cursor-pointer">
+                      <Link prefetch={false} href={`/posts/${post.slug}`} className="block flex-1 flex flex-col cursor-pointer">
                         {/* 🌟 图片高度自适应：手机变矮，电脑变高 */}
                         <div className="relative h-28 sm:h-36 md:h-40 overflow-hidden">
                           <img src={post.cover} alt={post.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
                           {/* 🌟 日期标签微缩 */}
-                          <span className="absolute bottom-2 left-2 md:bottom-3 md:left-4 text-white/90 text-[9px] md:text-xs font-mono font-bold bg-black/40 backdrop-blur-sm px-1.5 py-0.5 md:px-2 md:py-1 rounded flex items-center gap-1">
-                            <Calendar size={10} className="md:w-3 md:h-3"/> {post.date.split(' ')[0]}
+                          <span className="date-time absolute bottom-2 left-2 md:bottom-3 md:left-4 text-white/90 text-[9px] md:text-xs px-1.5 py-0.5 md:px-2 md:py-1 flex items-center gap-1">
+                            <Calendar size={10} className="md:w-3 md:h-3"/> {formatArticleDate(post.date)}
                           </span>
                         </div>
 
@@ -284,3 +254,4 @@ export default function TimelineClient({ posts: initialPosts, tags }: { posts: a
     </div>
   );
 }
+

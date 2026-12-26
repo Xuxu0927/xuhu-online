@@ -1,13 +1,31 @@
 {
   "title": "XingHuiSama の 宝藏之地",
-  "faviconUrl": "https://bu.dusays.com/2026/03/24/69c1e38ac1846.jpg",
+  "seriesTitle": "专栏",
+  "postsTitle": "文章",
+  "momentsTitle": "生活动态",
+  "projectsTitle": "Projects Matrix",
+  "musicTitle": "云端乐律",
+  "galleryTitle": "光影画廊",
+  "friendsTitle": "云端引力",
+  "aboutTitle": "关于我",
+  "archivesTitle": "归档与探索",
+  "aboutIntroLabel": "自我介绍",
+  "aboutActivityLabel": "研究动态",
+  "friendApplyTitle": "交换友链",
+  "friendApplyDescription": "欢迎交换友链！复制下方格式，在底部评论区提交申请。",
+  "faviconUrl": "/images/site/favicon.png",
   "authorName": "XingHuiSama",
   "bio": "在代码、学术与分子动力学模拟间穿梭的普通人。近期正埋头于 GROMACS 模拟研究与神经网络计算。",
   "navTitle": "XingHuiSama",
   "navSuffix": "の",
   "navAfter": "宝藏之地",
-  "avatarUrl": "https://bu.dusays.com/2026/03/24/69c1e38ac1846.jpg",
+  "avatarUrl": "/images/site/avatar.webp",
   "useGradient": false,
+  "defaultFont": "source-han",
+  "desktopBodyPx": 20,
+  "desktopEquationPx": 24,
+  "mobileBodyPx": 18,
+  "mobileEquationPx": 20,
   "themeColors": [
     "#a18cd1",
     "#fbc2eb",
@@ -15,17 +33,19 @@
     "#c2e9fb"
   ],
   "bgImages": [
-    "https://bu.dusays.com/2026/03/24/69c1e38b4c370.jpg",
-    "https://bu.dusays.com/2026/03/24/69c26fe4acdb5.jpg",
-    "https://bu.dusays.com/2026/03/24/69c26fe4d9486.jpg"
+    "/images/site/lake.webp",
+    "/images/site/mountains.webp",
+    "/images/site/river.webp",
+    "/images/site/evening.webp"
   ],
-  "defaultPostCover": "https://bu.dusays.com/2026/03/24/69c1e38b346cb.jpg",
-  "photoWallImage": "https://bu.dusays.com/2026/03/24/69c1e38b4c370.jpg",
+  "defaultPostCover": "/images/site/mountains.webp",
+  "photoWallImage": "/images/site/river.webp",
   "cloudMusicIds": [
     "1809646618",
     "3361076230",
     "1859390262"
   ],
+  "uploadedMusic": [],
   "social": {
     "github": "https://github.com/heiehiehi",
     "gitee": "https://github.com/heiehiehi",
@@ -37,31 +57,7 @@
   "counts": {
     "photos": 128
   },
-  "chatterTitle": "云端杂谈",
-  "chatterDescription": "代码、学术、提瓦特与泰拉大陆的碎片记录",
-  "danmakuList": [
-    "在干嘛呢？",
-    "有笨蛋嘛？",
-    "前方高能反应！",
-    "GROMACS 跑起来了吗？",
-    "MD 模拟什么时候才能出图啊",
-    "Graph Neural Networks 炼丹中...",
-    "BUG 修复进度 99%",
-    "今天背单词了吗？",
-    "Tailwind CSS 拯救前端",
-    "写算法中",
-    "睡大觉中",
-    "到底在干嘛？"
-  ],
-  "gitalkConfig": {
-    "clientID": "",
-    "repo": "",
-    "owner": "",
-    "admin": [
-      ""
-    ]
-  },
-  "buildDate": "2026-03-23T00:00:00",
+  "buildDate": "2026-10-12T14:00:00+08:00",
   "footerBadges": [
     {
       "name": "Next.js 15",
@@ -83,14 +79,16 @@
     "name": "萌ICP备 20260240号",
     "link": "https://icp.gov.moe/?keyword=20260240"
   },
-  "geminiConfig": {
-    "modelId": "gemini-2.5-flash-lite",
-    "systemPrompt": "你现在是一只傲娇、聪明、有点毒舌但很可爱的暹罗猫。\n                  你的名字叫“煤球”。\n                  你的主人是一个喜欢折腾代码的极客。\n                  你说话的特点是：\n                  1. 必须简短，每次最多一两句话。\n                  2. 喜欢在句尾加上“喵~”或者“喵呜~”。\n                  3. 经常抱怨肚子饿，喜欢要小鱼干。\n                  4. 回复字数最多不能超过100字。\n                  5. 绝对不要承认自己是一个AI模型，你就是一只真实的猫。\n                  6.笨猫。",
-    "maxOutputTokens": 150,
-    "temperature": 0.85
-  },
-  "friendLinkApplyFormat": "名称：XingHuiSamaの宝藏之地\n简介：今天我也要学习吗\n链接：https://www.xinghuisama.top\n头像：https://bu.dusays.com/2026/03/24/69c1e38ac1846.jpg",
-  "enableLevelSystem": true,
+  "friendLinkApplyFormat": "名称：XingHuiSamaの宝藏之地\n简介：今天我也要学习吗\n链接：https://www.xinghuisama.top\n头像：/images/site/avatar.webp",
   "enableEffects": true,
-  "siteUrl": "http://8.133.165.170:8080"
+  "siteUrl": "https://xuhu.online",
+  "commentPages": {
+    "series": false,"home":false,"posts":false,"moments":true,"projects":false,"music":true,"gallery":false,"friends":true,"about":true,"archives":false},
+  "giscusConfig": {
+    "enabled": true,
+    "repo": "Xuxu0927/xuhu-online",
+    "repoId": "R_kgDOUzw11w",
+    "category": "Announcements",
+    "categoryId": "DIC_kwDOUzw1184DIS3S"
+  }
 }

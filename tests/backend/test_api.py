@@ -24,12 +24,42 @@ def test_auth_and_csrf(client):
     client.post('/api/auth/logout', headers={'Origin':'http://testserver'})
     assert client.get('/api/config').status_code == 401
 
+def test_project_categories_roundtrip(client):
+    login(client)
+    headers={'Origin':'http://testserver'}
+    projects=[{'id':'legacy','name':'Original'}, {'id':'external','name':'External','category':'other'}]
+    assert client.put('/api/collections/projects',json=projects,headers=headers).status_code==200
+    saved=client.get('/api/collections/projects').json()['data']
+    assert [item['category'] for item in saved]==['mine','other']
+    saved[0]['category']='other'
+    assert client.put('/api/collections/projects',json=saved,headers=headers).status_code==200
+    assert client.get('/api/collections/projects').json()['data'][0]['category']=='other'
+    saved[0]['category']='invalid'
+    assert client.put('/api/collections/projects',json=saved,headers=headers).status_code==422
+
 def test_config_roundtrip_and_secrets(client):
     login(client)
-    payload={'title':'say "hello"','bgImages':['/a.png'],'cloudMusicIds':['123'],'geminiConfig':{'modelId':'m','temperature':0.85,'maxOutputTokens':150,'systemPrompt':'one\ntwo'}}
+    payload={'title':'say "hello"','bgImages':['/a.png'],'cloudMusicIds':['123'],'giscusConfig':{'enabled':True,'repo':'Xuxu0927/xuhu-online','repoId':'R_kgDOUzw11w','category':'Announcements','categoryId':'DIC_kwDOUzw1184DIS3S'}}
     assert client.put('/api/config',json=payload,headers={'Origin':'http://testserver'}).status_code == 200
-    assert client.get('/api/config').json()['data']['geminiConfig'] == payload['geminiConfig']
+    assert client.get('/api/config').json()['data']['giscusConfig'] == payload['giscusConfig']
     assert client.put('/api/config',json={'picBedToken':'secret'},headers={'Origin':'http://testserver'}).status_code == 422
+
+def test_custom_page_labels_roundtrip(client):
+    login(client)
+    payload={'aboutTitle':'认识我','aboutIntroLabel':'个人介绍','aboutActivityLabel':'学习记录','postsTitle':'笔记','galleryTitle':'风景','musicTitle':'音乐时光'}
+    headers={'Origin':'http://testserver'}
+    assert client.put('/api/config',json=payload,headers=headers).status_code==200
+    assert all(client.get('/api/config').json()['data'][key]==value for key,value in payload.items())
+    assert client.put('/api/config',json={'aboutIntroLabel':123},headers=headers).status_code==422
+
+def test_music_lyrics_and_retired_assistant(client):
+    login(client)
+    track={'id':'song','title':'歌曲','artist':'歌手','url':'/uploads/'+('a'*32)+'.mp3','cover':'','lyric':'[00:01.00]第一句'}
+    assert client.put('/api/config',json={'uploadedMusic':[track]},headers={'Origin':'http://testserver'}).status_code == 200
+    assert client.get('/api/config').json()['data']['uploadedMusic'][0]['lyric'] == track['lyric']
+    track['lyric']='a'*100001
+    assert client.put('/api/config',json={'uploadedMusic':[track]},headers={'Origin':'http://testserver'}).status_code == 422
+    assert client.put('/api/config',json={'geminiConfig':{}},headers={'Origin':'http://testserver'}).status_code == 422
 
 def test_publish_idempotency_draft_isolation_and_paths(client):
     login(client)
@@ -87,9 +117,28 @@ def test_old_publish_retry_preserves_newer_draft(client):
 
 def test_drafts_are_isolated_by_content_type(client):
     login(client);headers={'Origin':'http://testserver'}
-    for kind in ['post','chatter']:
+    for kind in ['post','about']:
         client.post('/api/drafts',json={'id':'same','type':kind,'title':kind,'content':kind},headers=headers)
     assert len(client.get('/api/drafts').json()['data'])==2
     assert client.get('/api/drafts/same?type=post').json()['data']['content']=='post'
     client.delete('/api/drafts/same?type=post',headers=headers)
-    assert client.get('/api/drafts/same?type=chatter').json()['data']['content']=='chatter'
+    assert client.get('/api/drafts/same?type=about').json()['data']['content']=='about'
+
+def test_retired_chatter_is_preserved_but_cannot_be_managed(client):
+    import json
+    root=client.app.state.content
+    (root/'chatters').mkdir(exist_ok=True)
+    legacy=root/'chatters/legacy.md';legacy.write_text('archived content',encoding='utf8')
+    (root/'drafts').mkdir(exist_ok=True)
+    draft=root/'drafts/chatter-legacy.json';draft.write_text(json.dumps({'id':'legacy','type':'chatter','content':'archived draft'}),encoding='utf8')
+    login(client);headers={'Origin':'http://testserver'}
+    assert not any(item['type']=='chatter' for item in client.get('/api/articles').json()['data'])
+    assert not any(item['type']=='chatter' for item in client.get('/api/drafts').json()['data'])
+    assert client.get('/api/articles/legacy?type=chatter').status_code==422
+    assert client.get('/api/drafts/legacy?type=chatter').status_code==422
+    payload={'id':'legacy','type':'chatter','title':'test','content':'new'}
+    assert client.post('/api/drafts',json=payload,headers=headers).status_code==422
+    result=client.post('/api/operations',json={'operations':[{'operationId':'retired','resourceId':'legacy','kind':'publish','payload':payload}]},headers=headers)
+    assert result.json()['results'][0]['success'] is False
+    assert legacy.read_text(encoding='utf8')=='archived content'
+    assert json.loads(draft.read_text(encoding='utf8'))['content']=='archived draft'

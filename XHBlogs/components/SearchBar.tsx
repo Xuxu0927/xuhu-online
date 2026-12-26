@@ -1,175 +1,43 @@
-"use client";
-
-import { useState, useRef, useEffect, useMemo } from 'react';
+'use client';
+import {formatArticleDate} from '@/lib/dates';
 import Link from 'next/link';
-import { AnimatePresence, motion } from 'framer-motion';
-
-interface Post {
-  slug: string;
-  title?: string;
-  description?: string;
-  tags?: string[];
-  date?: string;
-  [key: string]: any;
+import {Search,X} from 'lucide-react';
+import {useEffect,useRef,useState} from 'react';
+import type {Match} from '@/lib/public-search';
+function Highlight({value,q}:{value:string;q:string}){
+ const i=value.toLowerCase().indexOf(q.toLowerCase());
+ if(!q||i<0)return value;
+ return <>{value.slice(0,i)}<mark className="rounded bg-amber-200 text-slate-900">{value.slice(i,i+q.length)}</mark>{value.slice(i+q.length)}</>;
 }
-
-const escapeRegExp = (string: string) => {
-  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-};
-
-const Highlight = ({ text = '', query = '' }) => {
-  if (!query.trim() || !text) return <>{text}</>;
-
-  const safeQuery = escapeRegExp(query);
-  const regex = new RegExp(`(${safeQuery})`, 'gi');
-  const parts = String(text).split(regex);
-
-  return (
-    <>
-      {parts.map((part, i) =>
-        part.toLowerCase() === query.toLowerCase() ? (
-          <mark key={i} className="bg-yellow-300 dark:bg-yellow-500/80 text-slate-900 dark:text-white px-1 mx-[1px] rounded-[4px] shadow-sm font-bold transition-all">
-            {part}
-          </mark>
-        ) : (
-          <span key={i}>{part}</span>
-        )
-      )}
-    </>
-  );
-};
-
-export default function SearchBar({ posts = [] }: { posts: Post[] }) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const searchResults = useMemo(() => {
-    if (!searchQuery.trim()) return [];
-    const query = searchQuery.toLowerCase();
-
-    return posts.filter(post => {
-      const titleMatch = (post.title || '').toLowerCase().includes(query);
-      const descMatch = (post.description || '').toLowerCase().includes(query);
-      const tagMatch = (post.tags || []).some(tag => tag.toLowerCase().includes(query));
-
-      return titleMatch || descMatch || tagMatch;
-    });
-  }, [searchQuery, posts]);
-
-  return (
-    <div className="relative w-full max-w-2xl mx-auto mb-10 z-[100]" ref={containerRef}>
-      <form className="relative group" onSubmit={(e) => e.preventDefault()}>
-
-        {/* 先渲染 Input */}
-        <input
-          type="text"
-          className="w-full pl-14 pr-6 py-4 bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl border border-white/40 dark:border-white/10 rounded-3xl shadow-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 text-slate-800 dark:text-slate-200 transition-all placeholder-slate-500 dark:placeholder-slate-400 font-medium text-lg relative z-0"
-          placeholder="搜寻标题、描述或标签..."
-          value={searchQuery}
-          onChange={(e) => {
-            setSearchQuery(e.target.value);
-            setIsOpen(true);
-          }}
-          onFocus={() => setIsOpen(true)}
-          autoComplete="off"
-          spellCheck="false"
-        />
-
-        {/* 🌟 核心修复：把放大镜放在 input 之后，并且加上 z-10 强制置顶！ */}
-        <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none select-none z-10">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="w-5 h-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors drop-shadow-sm"
-          >
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-        </div>
-
-      </form>
-
-      <AnimatePresence>
-        {isOpen && searchQuery.trim() !== '' && (
-          <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.98 }}
-            transition={{ duration: 0.2 }}
-            className="absolute top-full left-0 right-0 mt-4 bg-white/90 dark:bg-slate-900/90 backdrop-blur-3xl border border-white/50 dark:border-slate-700/50 rounded-3xl shadow-2xl overflow-hidden max-h-[450px] overflow-y-auto z-20"
-          >
-            {searchResults.length > 0 ? (
-              <div className="flex flex-col py-3">
-                {searchResults.map((post) => (
-                  <Link
-                    href={`/posts/${post.slug}`}
-                    key={post.slug}
-                    onClick={() => setIsOpen(false)}
-                    className="px-6 py-5 hover:bg-indigo-50/80 dark:hover:bg-indigo-500/10 transition-colors group border-b border-slate-100/50 dark:border-slate-800/50 last:border-0 flex flex-col gap-2"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <h4 className="text-lg font-bold text-slate-800 dark:text-slate-200 transition-colors line-clamp-1">
-                        <Highlight text={post.title} query={searchQuery} />
-                      </h4>
-                      {post.date && (
-                        <span className="text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800/80 px-2 py-1 rounded-md shrink-0 mt-1">
-                          {post.date.split(' ')[0]}
-                        </span>
-                      )}
-                    </div>
-
-                    {post.description && (
-                      <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                        <Highlight text={post.description} query={searchQuery} />
-                      </p>
-                    )}
-
-                    {post.tags && post.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {post.tags.map(tag => (
-                          <span key={tag} className="flex items-center text-[10px] font-bold px-2 py-1 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-md">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-0.5 opacity-60">
-                              <line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line>
-                            </svg>
-                            <Highlight text={tag} query={searchQuery} />
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <div className="px-6 py-12 text-center flex flex-col items-center gap-3">
-                <div className="w-12 h-12 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-slate-400">
-                    <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                  </svg>
-                </div>
-                <p className="text-slate-500 dark:text-slate-400 font-medium">
-                  数据海中未发现关于 "<span className="text-indigo-500 font-bold">{searchQuery}</span>" 的踪迹
-                </p>
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
+export default function SearchBar({shortcutOnly=false}:{shortcutOnly?:boolean}){
+ const [query,setQuery]=useState(''),[results,setResults]=useState<Match[]>([]),[status,setStatus]=useState('');
+ const box=useRef<HTMLDialogElement>(null),field=useRef<HTMLInputElement>(null);
+ const open=()=>{box.current?.showModal();field.current?.focus()};
+ useEffect(()=>{
+  function key(e:KeyboardEvent){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open()}}
+  window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
+ },[]);
+ const q=query.trim();
+ useEffect(()=>{
+  if(!q){setResults([]);setStatus('');return}
+  const controller=new AbortController();
+  setResults([]);setStatus('搜索中…');
+  const timer=setTimeout(async()=>{
+   try{
+    const response=await fetch('/api/search?q='+encodeURIComponent(q),{signal:controller.signal});
+    if(!response.ok)throw Error();
+    const list:Match[]=await response.json();
+    if(!controller.signal.aborted){setResults(list);setStatus(list.length?'':'没有找到相关内容')}
+   }catch{if(!controller.signal.aborted)setStatus('搜索失败，请重试')}
+  },220);
+  return()=>{controller.abort();clearTimeout(timer)};
+ },[q]);
+ return <>
+ {!shortcutOnly&&<button type="button" onClick={open} className="flex gap-3 items-center text-left w-full max-w-2xl mx-auto mb-10 px-5 py-4 bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl border border-white/40 dark:border-white/10 rounded-3xl shadow-xl text-slate-600 dark:text-slate-300 text-lg"><Search size={19}/>搜索全站<kbd className="hidden sm:block ml-auto text-sm">Ctrl K</kbd></button>}
+ <dialog ref={box} aria-label="全站搜索" onClick={e=>{if(e.target===box.current)box.current.close()}} onClose={()=>setQuery('')} className="m-auto mt-[12dvh] w-[92vw] max-w-2xl max-h-[74dvh] rounded-3xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-2xl backdrop:bg-slate-950/45 backdrop:backdrop-blur-sm">
+ <div className="p-4"><div className="flex items-center gap-3 border-b border-slate-400/20 pb-3"><Search size={20}/><input ref={field} type="search" aria-label="搜索全站" maxLength={100} placeholder="搜索文章、专栏、正文、项目和说说" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing)box.current?.querySelector('a')?.click()}} className="w-full min-w-0 bg-transparent outline-none"/><button aria-label="关闭搜索" onClick={()=>box.current?.close()}><X size={20}/></button></div>
+ {status&&<p role="status" className="py-5 text-center">{status}</p>}
+ {results.map(r=><Link key={r.href} prefetch={false} href={r.href} onClick={()=>box.current?.close()} className="block rounded-xl p-3 hover:bg-indigo-400/10 focus:bg-indigo-400/10 break-words">
+ <small className="text-indigo-700 dark:text-indigo-300">{r.kind}</small>{r.date&&<time className="date-time float-right text-xs">{formatArticleDate(r.date)}</time>}<h3 className="font-bold"><Highlight value={r.title} q={q}/></h3><p className="text-sm opacity-80 line-clamp-2"><Highlight value={r.snippet} q={q}/></p></Link>)}
+ </div></dialog></>
 }

@@ -1,3 +1,5 @@
+import imageDelivery from './image-delivery';
+import {markdownRenderCache} from './render-cache';
 import {unified} from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -9,9 +11,11 @@ import rehypeSanitize from 'rehype-sanitize';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeKatex from 'rehype-katex';
 import rehypeStringify from 'rehype-stringify';
-export async function renderMarkdown(markdown:string):Promise<string>{
- const html=await unified().use(remarkParse).use(remarkGfm).use(remarkMath)
+import mathReferences from './math-references';
+const markdownProcessor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(mathReferences)
   .use(remarkRehype,{allowDangerousHtml:true}).use(rehypeRaw).use(rehypeSanitize)
-  .use(rehypeSlug).use(rehypeHighlight).use(rehypeKatex).use(rehypeStringify).process(markdown);
- return String(html);
+  .use(imageDelivery).use(rehypeSlug).use(rehypeHighlight).use(rehypeKatex).use(rehypeStringify).freeze();
+
+export function renderMarkdown(markdown:string):Promise<string>{
+ return markdownRenderCache.get(markdown,async()=>String(await markdownProcessor.process(markdown)));
 }

@@ -1,3 +1,4 @@
+import {readCollection} from '@/lib/content';
 import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
 import ProjectsBoard from './ProjectsBoard';
@@ -13,11 +14,11 @@ export default function ProjectsPage() {
     <div className="min-h-screen relative pb-20">
       <Navbar />
       <PageTransition>
-        <div className="mt-28">
-          <ProjectsBoard />
+        <div>
+          <ProjectsBoard projectsData={readCollection('projects')} />
         </div>
       </PageTransition>
     </div>
   );
 }
-export const dynamic="force-dynamic";
+export const revalidate=60;

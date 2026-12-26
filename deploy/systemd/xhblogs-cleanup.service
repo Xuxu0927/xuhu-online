@@ -1,0 +1,12 @@
+[Unit]
+Description=XHBlogs backup, archive and system journal retention
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/xhblogs
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/xhblogs/deploy/maintenance.py cleanup --apply --journals
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

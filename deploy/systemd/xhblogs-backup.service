@@ -1,0 +1,15 @@
+[Unit]
+Description=XHBlogs validated daily private backup
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/xhblogs
+UMask=0077
+EnvironmentFile=-/etc/xhblogs-maintenance.env
+ExecStart=/usr/bin/python3 /opt/xhblogs/deploy/maintenance.py backup --apply
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=30min

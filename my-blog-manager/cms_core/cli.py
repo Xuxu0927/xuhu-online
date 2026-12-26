@@ -21,7 +21,8 @@ def main():
         print('Administrator initialized; no password written to logs.')
     elif args.command=='migrate':
         root=Path(args.source)
-        result=migrate_sources(root/'my-blog-manager',root/'XHBlogs',Path(os.environ.get('CONTENT_ROOT',runtime/'content')))
+        sources=root/'legacy/seed' if (root/'legacy/seed').exists() else root
+        result=migrate_sources(sources/'my-blog-manager',sources/'XHBlogs',Path(os.environ.get('CONTENT_ROOT',runtime/'content')))
         print(f'Migration completed. Conflicts preserved: {len(result["conflicts"])}')
     elif args.command=='backup':
         from .backup import backup

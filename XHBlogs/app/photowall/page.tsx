@@ -1,3 +1,4 @@
+import {readCollection} from '@/lib/content';
 import {runtimeSiteConfig as siteConfig} from "@/lib/content";
 import PhotoWallClient from "./PhotoWallClient";
 
@@ -6,6 +7,6 @@ export function generateMetadata(){ return {
 }; }
 
 export default function PhotoWallPage() {
-  return <PhotoWallClient />;
+  return <PhotoWallClient albums={readCollection('albums')} />;
 }
-export const dynamic="force-dynamic";
+export const revalidate=60;

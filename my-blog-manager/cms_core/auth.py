@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import os
 import secrets
 import time
 from pathlib import Path
@@ -49,4 +50,9 @@ def require_admin(request: Request) -> str:
     except (ValueError, TypeError, KeyError, AttributeError): raise HTTPException(401,'Please sign in') from None
 
 def verify_origin(request: Request):
-    if request.headers.get('origin') != request.app.state.admin_origin: raise HTTPException(403,'Untrusted request origin')
+    allowed = {request.app.state.admin_origin}
+    allowed.update(origin.strip() for origin in os.environ.get('ADMIN_ALLOWED_ORIGINS', '').split(',') if origin.strip())
+    # Only exact configured origins are trusted; never derive trust from Host.
+    origin = request.headers.get('origin')
+    if not origin or origin in ('null', '*') or origin not in allowed:
+        raise HTTPException(403,'Untrusted request origin')

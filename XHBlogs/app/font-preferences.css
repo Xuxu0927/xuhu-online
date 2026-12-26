@@ -1,0 +1,37 @@
+/* Restrict the interface serif to Latin glyphs so Chinese always follows the reader's choice. */
+@font-face { font-family: "XH Interface Latin"; font-style: normal; font-weight: 100 599; src: local("Times New Roman"),local("TimesNewRomanPSMT"),local("Liberation Serif"); unicode-range: U+0000-024F,U+1E00-1EFF; }
+@font-face { font-family: "XH Interface Latin"; font-style: normal; font-weight: 600 900; src: local("Times New Roman Bold"),local("TimesNewRomanPS-BoldMT"),local("Liberation Serif Bold"); unicode-range: U+0000-024F,U+1E00-1EFF; }
+@font-face { font-family: "XH Interface Latin"; font-style: italic; font-weight: 100 599; src: local("Times New Roman Italic"),local("TimesNewRomanPS-ItalicMT"),local("Liberation Serif Italic"); unicode-range: U+0000-024F,U+1E00-1EFF; }
+@font-face { font-family: "XH Interface Latin"; font-style: italic; font-weight: 600 900; src: local("Times New Roman Bold Italic"),local("TimesNewRomanPS-BoldItalicMT"),local("Liberation Serif Bold Italic"); unicode-range: U+0000-024F,U+1E00-1EFF; }
+
+:root[data-site-font="system"] { --font-body: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
+:root[data-site-font="song"] { --font-body: "Songti SC", "Noto Serif CJK SC", SimSun, "XH Reading Sans", serif; }
+:root[data-site-font="kai"] { --font-body: KaiTi, STKaiti, "Kaiti SC", "XH Reading Sans", serif; }
+
+/* Articles set a theme color. The About page always has a dark code surface. */
+.prose pre code .hljs-comment {
+  color: var(--code-comment, #80bbb6);
+  font-family: "XH Reading Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-style: normal;
+  font-weight: 440;
+  font-size: min(1em, 14px);
+  letter-spacing: .025em;
+}
+/* Keep documentation tags and types together even in the About syntax theme. */
+.prose pre code .hljs-comment span { color: inherit !important; font-style: inherit; }
+
+/* Reading titles, cards and prose retain their original Latin face; code and math keep their own fonts. */
+[data-reading-font], .reading-font, .article-content,
+article:has(.article-content) > div > header h1 {
+ --font-ui: var(--font-body);
+ font-family: var(--font-body);
+}
+
+.site-font-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-shrink:0;padding:7px 11px;border:1px solid rgb(100 116 139 / .2);border-radius:999px;font-size:12px;line-height:1.4;color:#475569;background:rgb(255 255 255 / .35);cursor:pointer;transition:background-color .2s,border-color .2s}
+.site-font-button:hover{background:rgb(99 102 241 / .1);border-color:rgb(99 102 241 / .4)}
+.site-font-button:focus-visible{outline:2px solid #818cf8;outline-offset:3px}
+.dark .site-font-button{background:rgb(15 23 42 / .25);color:#cbd5e1;border-color:rgb(148 163 184 / .25)}
+
+/* Music controls use a clear interface sans, independent of the site's Latin serif. */
+.music-typography{--font-ui:"Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue","XH Reading Sans",Arial,sans-serif;font-family:var(--font-ui);font-variant-numeric:tabular-nums;font-synthesis:none}
+.music-typography :is(button,input,select){font-family:inherit}

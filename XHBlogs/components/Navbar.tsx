@@ -2,16 +2,17 @@
 import {useSiteData} from "@/components/SiteConfigProvider";
 
 import Link from 'next/link';
+import {Sun,Moon,Menu} from 'lucide-react';
+import {useTheme} from './ThemeProvider';
 import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, PanInfo } from 'framer-motion';
 
 
-export default function Navbar() {
+export default function Navbar({reading = false}:{reading?:boolean}) {
   const siteConfig=useSiteData().config;
 
   const [showNav, setShowNav] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
 
@@ -21,7 +22,7 @@ export default function Navbar() {
   const smoothRotation = useSpring(rawRotation, { stiffness: 200, damping: 25 });
   const inverseRotation = useTransform(smoothRotation, (r) => -r);
 
-  const handlePan = (event: any, info: PanInfo) => {
+  const handlePan = (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (!wheelRef.current) return;
     const rect = wheelRef.current.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
@@ -58,51 +59,52 @@ export default function Navbar() {
 
   // 控制 PC 端导航栏
   useEffect(() => {
+    let lastScrollY = window.scrollY;
+    let visible = true;
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      if (currentScrollY > lastScrollY && currentScrollY > 80) {
-        setShowNav(false);
-      } else {
-        setShowNav(true);
+      if (currentScrollY === lastScrollY) return;
+      const nextVisible = currentScrollY <= 80 || currentScrollY < lastScrollY;
+      if (nextVisible !== visible) {
+        visible = nextVisible;
+        setShowNav(visible);
       }
-      setLastScrollY(currentScrollY);
+      lastScrollY = currentScrollY;
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
   const navLinks = [
     { name: '首页', href: '/' },
-    { name: '项目', href: '/projects' },
-    { name: '归档', href: '/timeline' },
-    { name: '照片墙', href: '/photowall' },
-    { name: '音乐', href: '/music' },
-    { name: '灵境', href: '/tree' },
+    { name: '文章', href: '/posts' },
+    { name: '专栏', href: '/series' },
     { name: '说说', href: '/moments' },
-    { name: '杂谈', href: '/chatter' },
+    { name: '项目', href: '/projects' },
+    { name: '音乐', href: '/music' },
+    { name: '照片墙', href: '/photowall' },
     { name: '友链', href: '/friends' },
     { name: '关于', href: '/about' },
+    { name: '归档', href: '/timeline' },
   ];
-
-  // 🌟 核心：过滤掉“灵境”，专供手机端使用，保证圆盘自动重新均匀排布
-  const mobileNavLinks = navLinks.filter(link => link.href !== '/tree');
+  const mobileNavLinks = navLinks;
 
   return (
     <>
       {/* PC端导航栏 */}
       <header className={`hidden md:block w-full fixed top-0 left-0 right-0 z-50 transition-all duration-500 border-b ${showNav ? 'translate-y-0' : '-translate-y-full'} bg-white/40 dark:bg-slate-900/50 backdrop-blur-xl border-white/20 dark:border-white/5 shadow-sm`}>
         <div className="w-[90%] max-w-6xl mx-auto h-16 flex items-center justify-between px-4 sm:px-[30px] box-border">
-          <Link href="/" className="text-xl font-black text-slate-800 dark:text-white tracking-tighter hover:text-indigo-600 dark:hover:text-indigo-400 transition-all duration-300">
+          <div className="flex items-center gap-2 shrink-0"><ThemeIconButton /><Link prefetch={false} href="/" className="text-sm lg:text-xl font-black text-slate-800 dark:text-white tracking-tighter hover:text-indigo-600 dark:hover:text-indigo-400 transition-all duration-300">
             {siteConfig.navTitle || siteConfig.authorName}
             <span className="text-indigo-500 mx-1">{siteConfig.navSuffix || 'の'}</span>
             {siteConfig.navAfter || '宝藏之地'}
           </Link>
-          <nav className="flex gap-8 text-sm font-bold">
+          </div><nav className="flex gap-2 lg:gap-4 text-sm font-bold">
             {/* PC端依然使用全量的 navLinks */}
             {navLinks.map((link) => {
               const isActive = pathname === link.href || pathname === `${link.href}/`;
               return (
-                <Link key={link.href} href={link.href} className={`relative py-1 transition-colors ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-200 hover:text-indigo-600'}`}>
+                <Link prefetch={false} key={link.href} href={link.href} className={`relative py-1 transition-colors ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-200 hover:text-indigo-600'}`}>
                   {link.name}
                   {isActive && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-indigo-500 rounded-full animate-pulse"></span>}
                 </Link>
@@ -112,9 +114,17 @@ export default function Navbar() {
         </div>
       </header>
 
+      <div className="mobile-site-title md:hidden fixed top-3 left-4 z-50 flex items-center gap-2 rounded-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl px-2 py-1"><ThemeIconButton/><Link prefetch={false} href="/" className="text-sm font-bold">{siteConfig.navTitle || siteConfig.authorName}</Link></div>
       {/* 📱 手机端：可拖拽吸附的触发球 */}
       <div className="md:hidden">
-        <motion.button
+        {reading ? <button
+          aria-label="打开网站导航"
+          aria-expanded={isMobileMenuOpen}
+          onClick={() => setIsMobileMenuOpen(true)}
+          className="reader-menu fixed top-3 right-4 z-50 grid place-items-center rounded-full h-10 w-10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl shadow-sm"
+        ><Menu size={19}/></button> : <motion.button
+          aria-label="打开网站导航"
+          aria-expanded={isMobileMenuOpen}
           drag="y"
           dragConstraints={constraints}
           dragElastic={0.1}
@@ -132,7 +142,7 @@ export default function Navbar() {
             <div className="w-1.5 h-1.5 bg-white/90 rounded-full"></div>
             <div className="w-1.5 h-1.5 bg-white/90 rounded-full"></div>
           </div>
-        </motion.button>
+        </motion.button>}
 
         {/* 2. 居中展开的巨型全圆转轴 */}
         <AnimatePresence>
@@ -180,7 +190,7 @@ export default function Navbar() {
                         }}
                       >
                         <motion.div style={{ rotate: inverseRotation }} className="w-full h-full">
-                          <Link
+                          <Link prefetch={false}
                             href={link.href}
                             onClick={() => setIsMobileMenuOpen(false)}
                             className={`flex items-center justify-center w-full h-full rounded-full transition-all duration-300 ${
@@ -203,4 +213,8 @@ export default function Navbar() {
       </div>
     </>
   );
+}
+function ThemeIconButton(){
+ const {isDark,toggleTheme}=useTheme();
+ return <button type="button" onClick={toggleTheme} aria-label={isDark?'切换到浅色主题':'切换到深色主题'} className="w-8 h-8 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-indigo-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">{isDark?<Sun size={17} aria-hidden="true"/>:<Moon size={17} aria-hidden="true"/>}</button>;
 }

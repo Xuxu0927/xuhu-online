@@ -1,0 +1,14 @@
+[Unit]
+Description=Xuhu public page statistics
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/lib/xhblogs-public-stats.py
+Nice=15
+MemoryMax=96M
+TimeoutStartSec=45
+ProtectSystem=strict
+ReadWritePaths=/opt/xhblogs/backups
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true

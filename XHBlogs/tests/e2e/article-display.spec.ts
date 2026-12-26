@@ -1,36 +1,120 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-const contentRoot=path.resolve('../.backups/e2e/content');
-const code='const message = "copy me";\nconsole.log(message);';
+const contentRoot=path.resolve(process.env.E2E_CONTENT_ROOT||'../.backups/e2e/content');
+const code='// TODO: 输出一条消息\nconst message = "copy me";\nconsole.log(message);';
+const python=Array.from({length:12},(_,i)=>'print('+i+')').join('\n');
 test.beforeAll(()=>{
- if(process.env.E2E_BASE_URL&&!process.env.E2E_BASE_URL.includes('localhost'))throw new Error('This fixture is only for the isolated local site');
- for(const folder of ['posts','chatters']){
+ if(process.env.E2E_BASE_URL&&!['localhost','127.0.0.1'].includes(new URL(process.env.E2E_BASE_URL).hostname))throw new Error('This fixture is only for the isolated local site');
+ for(const folder of ['posts']){
   fs.mkdirSync(path.join(contentRoot,folder),{recursive:true});
   fs.writeFileSync(path.join(contentRoot,folder,'article-display-test.md'),'---\ntitle: Display acceptance\ndate: 2026-10-12\n---\n# Heading\n\nParagraph with $x^2$.\n\n```javascript\n'+code+'\n```\n\n| Column | Value |\n| --- | --- |\n| Test | Works |\n');
+  fs.writeFileSync(path.join(contentRoot,folder,'article-code-actions-test.md'),'---\ntitle: Code actions\ndate: 2026-10-12\n---\n\n```py\n'+python+'\n```\n\n```\n'+('sample '.repeat(36))+'\n```\n');
  }
 });
-test.afterAll(()=>{for(const folder of ['posts','chatters'])fs.rmSync(path.join(contentRoot,folder,'article-display-test.md'),{force:true});});
-for(const route of ['posts','chatter'])test('readable '+route+' with HTTP clipboard fallback',async({page})=>{
+test.afterAll(()=>{for(const file of ['article-display-test.md','article-code-actions-test.md'])fs.rmSync(path.join(contentRoot,'posts',file),{force:true});});
+for(const route of ['posts'])test('readable '+route+' with HTTP clipboard fallback',async({page},testInfo)=>{
  await page.addInitScript(()=>{
   Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true});
   document.execCommand=(command:string)=>{(window as unknown as {copied:string}).copied=command==='copy'?(document.activeElement as HTMLTextAreaElement).value:'';return true;};
  });
- await page.goto('/'+route+'/article-display-test');
+ await page.goto('/'+route+'/article-display-test',{waitUntil:'domcontentloaded'});
  const body=page.locator('.article-content');
  await expect(body).toBeVisible();
- await expect(body.locator('pre')).toHaveCSS('background-color','rgb(255, 255, 255)');
- await expect(body.locator('p').first()).toHaveCSS('font-size','16px');
- const copy=body.getByRole('button',{name:'复制代码',exact:true});
+ await page.waitForFunction(()=>!!document.documentElement.style.getPropertyValue('--reading-scale'));
+ if(await page.locator('html.dark').count())await page.locator('.reading-theme').click();
+ const block=body.locator('.article-code-block');
+ const toolbar=block.locator(':scope > .article-code-toolbar:first-child');
+ await expect(toolbar.locator('.article-code-language')).toHaveText('JavaScript');
+ await expect(toolbar).toHaveCSS('height','32px');
+ await expect(toolbar).toHaveCSS('backdrop-filter','blur(12px) saturate(1.25)');
+ await expect(toolbar).toHaveCSS('background-color','rgba(255, 255, 255, 0.33)');
+ await expect(block.locator('.article-code-toolbar + pre')).toBeVisible();
+ await expect(block.locator('.article-code-actions')).toHaveCount(0);
+ await expect(block).toHaveCSS('background-color','rgba(220, 237, 243, 0.44)');
+ const comment=block.locator('.hljs-comment');
+ await expect(comment).toHaveCSS('font-style','normal');
+ await expect(comment).toHaveCSS('color','rgb(32, 100, 98)');
+ await expect(comment.locator('.hljs-doctag')).toHaveCSS('color','rgb(32, 100, 98)');
+ await expect(comment).toHaveCSS('font-family',/^"XH Reading Sans",/);
+ await expect(comment).toHaveCSS('font-size','14px');
+ await expect(comment).toHaveCSS('font-weight','440');
+ await expect(block.locator('pre code')).toHaveCSS('font-style','normal');
+ await expect(block.locator('pre code')).toHaveCSS('font-family',/monospace/);
+ await expect(body.locator('pre')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+ await page.screenshot({path:testInfo.outputPath('code-light.png'),fullPage:true,animations:'disabled'});
+ await page.locator('.reading-theme').click();
+ await expect(block).toHaveCSS('background-color','rgba(9, 23, 38, 0.62)');
+ await expect(comment).toHaveCSS('font-style','normal');
+ await expect(comment).toHaveCSS('color','rgb(128, 187, 182)');
+ await expect(comment.locator('.hljs-doctag')).toHaveCSS('color','rgb(128, 187, 182)');
+ await expect(toolbar).toHaveCSS('background-color','rgba(179, 214, 242, 0.075)');
+ await expect(body.locator('pre')).toHaveCSS('color','rgb(226, 232, 240)');
+ await page.screenshot({path:testInfo.outputPath('code-dark.png'),fullPage:true,animations:'disabled'});
+ await expect(body.locator('pre')).toHaveCSS('font-size','15px');
+ await expect(body.locator('.article-code-block')).toHaveCSS('backdrop-filter','blur(18px) saturate(1.35)');
+ await body.locator('.article-code-block').hover();
+ await expect(body.locator('.article-code-block')).toHaveCSS('transform','none');
+ expect(await body.locator('.article-code-block').evaluate(element=>getComputedStyle(element,'::after').animationName)).toBe('none');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await expect(body.locator('.article-code-block')).toHaveCSS('transform','none');
+ const copy=toolbar.getByRole('button');
+ await expect(copy).toHaveAccessibleName('复制代码');
+ await expect(copy).toHaveCSS('width','28px');
+ await expect(copy).toHaveCSS('height','28px');
+ await expect(copy.locator('svg')).toBeVisible();
  await copy.click();await expect(body.getByRole('button',{name:'已复制',exact:true})).toBeVisible();
+ await expect(copy.locator('svg')).toBeVisible();
+ await expect(copy).toHaveCSS('width','28px');
  expect(await page.evaluate(()=>(window as unknown as {copied:string}).copied)).toBe(code+'\n');
+ await expect(copy).toHaveAccessibleName('复制代码');
  await expect(body.locator('.katex')).toHaveCount(1);
  await page.setViewportSize({width:390,height:844});
+ await expect(body.locator('pre')).toHaveCSS('font-size','14px');
+ await expect(comment).toHaveCSS('font-size','14px');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+test('long samples stay open and copy in full, unlabeled samples scroll without a placeholder',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:async (text:string)=>{(window as unknown as {copied:string}).copied=text;}}});
+ });
+ await page.setViewportSize({width:360,height:780});
+ await page.goto('/posts/article-code-actions-test');
+ const blocks=page.locator('.article-code-block');
+ await expect(blocks).toHaveCount(2);
+ const sample=blocks.first();
+ const language=sample.locator('.article-code-language');
+ await expect(language).toHaveText('Python');
+ await expect(language).toHaveCSS('font-style','italic');
+ expect(await language.evaluate(el=>getComputedStyle(el,'::before').content)).toBe('none');
+ await expect(sample.locator('pre code')).toHaveCSS('font-style','normal');
+ await expect(sample.getByRole('button')).toHaveCount(1);
+ await expect(sample.locator('pre')).toBeVisible();
+ await expect(sample.locator('pre code')).toHaveText(python+'\n');
+ await expect(sample.locator('.fold-code,[aria-expanded]')).toHaveCount(0);
+ await sample.getByRole('button',{name:'复制代码'}).click();
+ await expect(sample.getByRole('button',{name:'已复制'})).toBeVisible();
+ expect(await page.evaluate(()=>(window as unknown as {copied:string}).copied)).toBe(python+'\n');
+ await page.emulateMedia({media:'print'});
+ await expect(sample.locator('pre')).toBeVisible();
+ await expect(sample.locator('.article-code-toolbar')).toBeHidden();
+ await page.emulateMedia({media:'screen'});
+ await expect(blocks.last().locator('.article-code-language')).toHaveCount(0);
+ for(const block of await blocks.all()){
+  const aligned=await block.locator('.article-code-toolbar').evaluate(el=>{
+   const bar=el.getBoundingClientRect();
+   const label=el.querySelector('.article-code-language')?.getBoundingClientRect();
+   const copy=el.querySelector('button')!.getBoundingClientRect();
+   return (!label||label.left-bar.left<18)&&bar.right-copy.right<10;
+  });
+  expect(aligned).toBe(true);
+ }
+ expect(await blocks.last().locator('pre').evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('copy failure reports failure instead of success',async({page})=>{
  await page.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true});document.execCommand=()=>false;});
- await page.goto('/posts/article-display-test');
+ await page.goto('/posts/article-display-test',{waitUntil:'domcontentloaded'});
  await page.getByRole('button',{name:'复制代码',exact:true}).click();
  await expect(page.getByRole('button',{name:'复制失败，请手动选择'})).toBeVisible();
 });

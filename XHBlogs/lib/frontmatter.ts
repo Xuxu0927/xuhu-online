@@ -1,5 +1,5 @@
 import {parseDocument} from 'yaml';
-interface Metadata{title:string;description:string;date:string;tags:string[];cover:string;image:string;mood:string;id:string;location:string;images:string[]}
+interface Metadata{pinned?:boolean;hidden?:boolean;title:string;description:string;date:string;tags:string[];cover:string;image:string;mood:string;id:string;seriesId:string;location:string;images:string[];commentsEnabled:boolean}
 export default function matter(source:string):{data:Metadata;content:string}{
  const match=source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
  let input:Record<string,unknown>={};
@@ -11,5 +11,5 @@ export default function matter(source:string):{data:Metadata;content:string}{
  }
  const text=(key:string)=>typeof input[key]==='string'?input[key] as string:'';
  const list=(key:string)=>Array.isArray(input[key])?(input[key] as unknown[]).filter((v):v is string=>typeof v==='string'):[];
- return {data:{title:text('title'),description:text('description'),date:text('date'),tags:list('tags'),cover:text('cover'),image:text('image'),mood:text('mood'),id:text('id'),location:text('location'),images:list('images')},content:match?source.slice(match[0].length):source};
+ return {data:{title:text('title'),description:text('description'),date:text('date'),tags:list('tags'),cover:text('cover'),image:text('image'),mood:text('mood'),id:text('id'),seriesId:text('seriesId'),location:text('location'),images:list('images'),...(input.pinned===true?{pinned:true}:{}),...(input.hidden===true?{hidden:true}:{}),commentsEnabled:input.commentsEnabled!==false},content:match?source.slice(match[0].length):source};
 }

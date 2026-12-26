@@ -7,6 +7,7 @@ export type Project = {
   icon: string;
   githubUrl: string;
   tags: string[];
+  category?: 'mine' | 'other';
 };
 
 export const projectsData: Project[] = [

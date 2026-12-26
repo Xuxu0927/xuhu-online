@@ -1,4 +1,9 @@
 @import "tailwindcss";
+@import "./page-layout.css";
+@import "./source-han-sans.css";
+@import "./font-preferences.css";
+@import "./date-time.css";
+@theme inline { --font-serif: var(--font-ui); }
 
 /* 1. 声明暗黑模式变体 */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -6,12 +11,14 @@
 /* 2. 基础环境与性能优化 */
 @layer base {
   :root {
-    --font-serif: var(--font-serif), "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+    font-size: 17px;
+    --font-body: "XH Reading Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-ui: "XH Interface Latin", var(--font-body);
   }
 
   body {
-    font-family: var(--font-serif);
-    @apply transition-colors duration-1000 text-slate-900 bg-slate-50;
+    font-family: var(--font-ui);
+    @apply text-slate-900 bg-slate-50;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -32,7 +39,7 @@
   }
 
   [class*="backdrop-blur-"] {
-    will-change: backdrop-filter;
+
     -webkit-backdrop-filter: blur(12px);
   }
 
@@ -40,7 +47,11 @@
     will-change: transform;
   }
 }
+@media (max-width: 640px) { :root { font-size: 16px; } }
 
+@media (prefers-reduced-motion:no-preference) {
+  html.switching-theme body {transition:background-color .2s ease}
+}
 /* 3. 音乐播放器进度条样式 */
 input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -54,7 +65,7 @@ input[type=range]::-webkit-slider-thumb {
 /* 4. 火狐专项优化与布局兜底 */
 @layer base {
   [class*="backdrop-blur-"] {
-    will-change: backdrop-filter;
+
   }
 
   @-moz-document url-prefix() {
@@ -96,7 +107,32 @@ input[type=range]::-webkit-slider-thumb {
   scrollbar-color: rgba(99, 102, 241, 0.3) transparent;
 }
 @layer components {
-  .admin-input { @apply mt-2 block w-full rounded-xl border border-slate-200 bg-white p-3 text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100; }
+  .admin-input { @apply mt-2 block w-full rounded-xl border border-white/40 bg-white/50 p-3 text-slate-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-slate-950/40 dark:text-slate-100; }
   .admin-button { @apply rounded-xl bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700 disabled:opacity-50; }
-  .admin-secondary { @apply rounded-xl border border-slate-200 bg-white/70 px-4 py-2 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200; }
+  .admin-secondary { @apply rounded-xl border border-white/40 bg-white/50 px-4 py-2 text-slate-700 hover:bg-white/70 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200; }
+  .admin-glass { @apply border border-white/40 bg-white/50 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/50; }
 }
+
+/* Scale reading text while retaining the existing fixed code sizes and font stack. */
+html .article-content, html .article-content :is(p,ul,ol,blockquote) { font-size: calc(20px * var(--reading-scale, 1)); }
+html .article-content h1 { font-size: calc(1.75rem * var(--reading-scale, 1)); }
+html .article-content h2 { font-size: calc(1.45rem * var(--reading-scale, 1)); }
+html .article-content h3 { font-size: calc(1.2rem * var(--reading-scale, 1)); }
+html .article-content :is(h4,h5,h6) { font-size: calc(1.05rem * var(--reading-scale, 1)); }
+html .article-content table { font-size: calc(.9rem * var(--reading-scale, 1)); }
+html .article-content :not(pre) > code { font-size: calc(.85em / var(--reading-scale, 1)); }
+html .article-content .katex { font-size: 1.15em; }
+html [data-testid="moment-content"] { font-size: calc(1rem * var(--reading-scale, 1)); }
+html[data-article-reading] #app-mount-root > .fixed.inset-0 { opacity: 0; }
+html[data-article-reading] main:has(#article-content) { max-width: 920px; }
+html[data-article-reading] main:has(#article-content) > aside { display: none; }
+html[data-article-reading] #app-mount-root header.fixed { transform: translateY(0); }
+@media (max-width: 640px) {
+ html .article-content, html .article-content :is(p,ul,ol,blockquote) { font-size: calc(18px * var(--reading-scale, 1)); }
+ html .article-content h1 { font-size: calc(1.5rem * var(--reading-scale, 1)); }
+ html .article-content h2 { font-size: calc(1.25rem * var(--reading-scale, 1)); }
+ html .article-content h3 { font-size: calc(1.1rem * var(--reading-scale, 1)); }
+
+
+}
+

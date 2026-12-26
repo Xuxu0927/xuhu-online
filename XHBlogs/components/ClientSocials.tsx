@@ -1,10 +1,13 @@
 // src/components/ClientSocials.tsx
 "use client";
 
+import {useState} from 'react';
+import {socialHref,type SocialType} from '@/lib/social-links';
+import {useToast} from './ToastProvider';
 import {useSiteConfig} from "./SiteConfigProvider"; // 确保路径正确
 
 // 这里我们整合了 SocialBtn 和 ClientSocials
-function SocialBtn({ type, url, onClick }: { type: string, url?: string, onClick?: () => void }) {
+function SocialBtn({ type, url, onClick }: { type: SocialType, url?: string, onClick?: () => void }) {
   const getIcon = () => {
     switch (type) {
       case 'github': return <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.464-1.11-1.464-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.379.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.161 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>;
@@ -19,31 +22,33 @@ function SocialBtn({ type, url, onClick }: { type: string, url?: string, onClick
 
   const content = (
     <div
-      onClick={onClick}
       className="w-8 h-8 rounded-lg bg-white/50 dark:bg-slate-700/50 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-indigo-500 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition-all duration-300 border border-white/40 dark:border-white/10 shadow-sm cursor-pointer"
       title={type}
     >
       {getIcon()}
     </div>
   );
-  return url ? <a href={url} target="_blank" rel="noopener noreferrer">{content}</a> : content;
+  return url ? <a href={url} aria-label={type==='email'?'发送邮件':type==='google'&&url.startsWith('mailto:')?'发送 Gmail 邮件':`打开 ${type}`} target={url.startsWith('mailto:')?'_self':'_blank'} rel="noopener noreferrer" title={url.startsWith('mailto:')?'使用默认邮件应用联系我':undefined}>{content}</a> : <button type="button" aria-label={`查看 ${type}`} onClick={onClick}>{content}</button>;
 }
 
 export default function ClientSocials() {
   const siteConfig=useSiteConfig();
-  const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    alert(`✨ ${label}已复制到剪贴板: ${text}`);
-  };
-
-  return (
-    <div className="flex gap-2 flex-wrap justify-center mt-4">
-      <SocialBtn type="github" url={siteConfig.social?.github} />
-      <SocialBtn type="gitee" url={siteConfig.social?.gitee} />
-      <SocialBtn type="google" url={siteConfig.social?.google} />
-      <SocialBtn type="email" onClick={() => copyToClipboard(siteConfig.social?.email || '', '邮箱')} />
-      <SocialBtn type="qq" onClick={() => copyToClipboard(siteConfig.social?.qq || '', 'QQ号')} />
-      <SocialBtn type="wechat" onClick={() => copyToClipboard(siteConfig.social?.wechat || '', '微信号')} />
-    </div>
-  );
+  const {showToast}=useToast();
+  const [contact,setContact]=useState<{type:string;value:string}|null>(null);
+  async function copyContact(value:string){
+    let copied=false;
+    try{if(navigator.clipboard){await navigator.clipboard.writeText(value);copied=true;}}catch{}
+    if(!copied){const input=document.createElement('textarea');input.value=value;input.style.cssText='position:fixed;left:-9999px';document.body.append(input);input.select();try{copied=document.execCommand('copy');}catch{}input.remove();}
+    showToast(copied?'联系方式已复制':'请选择下方联系方式，手动复制',copied?'success':'info');
+  }
+  return <div className="relative mt-4"><div className="flex gap-2 flex-wrap justify-center">
+    {(['github','gitee','google','email','qq','wechat'] as const).map(type=>{
+      const value=siteConfig.social?.[type]?.trim();if(!value)return null;
+      const href=socialHref(type,value);
+      return <SocialBtn key={type} type={type} url={href||undefined} onClick={()=>setContact({type,value})}/>;
+    })}
+  </div>{contact&&<div role="region" aria-label="联系方式" className="mt-3 p-3 rounded-xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-white/40 text-sm text-center">
+    <p className="mb-2">{contact.type==='wechat'?'微信号（在微信中搜索添加）':contact.type==='qq'?'QQ 号（在 QQ 中搜索添加）':contact.type==='email'?'邮箱地址':'联系方式'}</p><p className="break-all select-all font-medium">{contact.value}</p>
+    <div className="flex gap-3 justify-center mt-2"><button type="button" onClick={()=>void copyContact(contact.value)} className="text-indigo-600 dark:text-indigo-300">复制</button><button type="button" onClick={()=>setContact(null)}>关闭</button></div>
+  </div>}</div>;
 }

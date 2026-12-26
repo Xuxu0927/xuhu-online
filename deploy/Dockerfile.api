@@ -5,9 +5,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 CONTENT_ROOT=/data/content SECR
 COPY my-blog-manager/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt && useradd -u 1000 -m site
 COPY my-blog-manager/cms_core ./cms_core
-COPY deploy/seed ./seed
+COPY XHBlogs/data/media-builtins.json ./media-builtins.json
+COPY legacy/seed ./seed
 COPY tests/backend ./tests/backend
-COPY deploy/deploy.py ./deploy/deploy.py
+COPY deploy/deploy.py deploy/maintenance.py deploy/public_stats.py ./deploy/
+COPY scripts ./scripts
 RUN pip install --no-cache-dir pytest==9.1.1 && python -m pytest tests/backend -q --tb=short
 USER site
 EXPOSE 8000

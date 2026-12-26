@@ -1,4 +1,7 @@
 "use client";
+import PageHeader from './PageHeader';
+import {formatWritingDate} from '@/lib/dates';
+import SiteImage from './SiteImage';
 import {useSiteData} from "@/components/SiteConfigProvider";
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -11,7 +14,7 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 
 type ActivityRecord = {
   id: string;
-  type: '文章' | '杂谈' | '说说';
+  type: '文章' | '说说';
   title: string;
   date: string;
   url: string;
@@ -64,12 +67,7 @@ export default function AboutClient({
     }
   }, [activeTab]);
 
-  const formatDateTime = (dateStr: string) => {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    const pad = (n: number) => n.toString().padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  };
+  const formatDateTime = formatWritingDate;
 
   const getLocalDateKey = (d: Date) => {
     const pad = (n: number) => n.toString().padStart(2, '0');
@@ -120,46 +118,45 @@ export default function AboutClient({
   const getTypeColor = (type: string) => {
     switch(type) {
       case '文章': return 'text-indigo-600 dark:text-indigo-400';
-      case '杂谈': return 'text-purple-600 dark:text-purple-400';
       case '说说': return 'text-pink-600 dark:text-pink-400';
       default: return 'text-slate-500 dark:text-slate-400';
     }
   };
 
   return (
-    <div className="bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-[40px] shadow-2xl border border-white/40 dark:border-white/10 overflow-hidden transition-colors duration-700 relative">
-
-      <div className="w-full h-40 sm:h-48 md:h-64 relative bg-slate-200 dark:bg-slate-700 overflow-hidden group">
-        <img src={coverImage} alt="About Hero" className="w-full h-full object-cover opacity-90 transition-transform duration-1000 group-hover:scale-105" />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"></div>
-      </div>
-
-      <div className="px-5 sm:px-8 md:px-16 pb-10 md:pb-16 relative">
-        <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white dark:border-slate-800 shadow-2xl overflow-hidden -mt-12 md:-mt-16 relative z-20 bg-white">
-          <img src={siteConfig.avatarUrl} alt="avatar" className="w-full h-full object-cover" />
-        </div>
-
-        {/* 🌟 核心修复区：手机端排版优雅适配 */}
-        <div className="mt-4 md:mt-6 mb-6 md:mb-8 relative flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-4">
-          <div className="text-center md:text-left">
-            <h1 className="text-3xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight mb-1 md:mb-3 transition-colors duration-700">关于我</h1>
-            <p className="text-sm md:text-lg text-indigo-600 dark:text-indigo-400 font-bold tracking-widest uppercase transition-colors duration-700">Hello World, I'm {siteConfig.authorName}</p>
-          </div>
-
-          <div className="flex items-center w-full md:w-auto gap-1 bg-white/50 dark:bg-slate-900/50 p-1 md:p-1.5 rounded-xl md:rounded-2xl shadow-inner border border-white/40 dark:border-white/5">
+    <><PageHeader title={siteConfig.aboutTitle} tools={          <div className="flex items-center w-full md:w-auto gap-1 bg-white/50 dark:bg-slate-900/50 p-1 md:p-1.5 rounded-xl md:rounded-2xl shadow-inner border border-white/40 dark:border-white/5">
             <button
               onClick={() => handleTabChange('intro')}
               className={`flex-1 md:flex-none px-4 md:px-6 py-2 md:py-2 rounded-lg md:rounded-xl text-xs md:text-sm font-black transition-all duration-300 ${activeTab === 'intro' ? 'bg-indigo-500 text-white shadow-md' : 'text-slate-500 hover:text-indigo-500'}`}
             >
-              自我介绍
+              {siteConfig.aboutIntroLabel}
             </button>
             <button
               onClick={() => handleTabChange('activity')}
               className={`flex-1 md:flex-none px-4 md:px-6 py-2 md:py-2 rounded-lg md:rounded-xl text-xs md:text-sm font-black transition-all duration-300 ${activeTab === 'activity' ? 'bg-indigo-500 text-white shadow-md' : 'text-slate-500 hover:text-indigo-500'}`}
             >
-              研究动态
+              {siteConfig.aboutActivityLabel}
             </button>
+          </div>}/><div className="max-w-4xl mx-auto bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-[40px] shadow-2xl border border-white/40 dark:border-white/10 overflow-hidden transition-colors duration-700 relative">
+
+      <div className="w-full h-40 sm:h-48 md:h-64 relative bg-slate-200 dark:bg-slate-700 overflow-hidden group">
+        <SiteImage src={coverImage} alt="About Hero" className="w-full h-full object-cover opacity-90 transition-transform duration-1000 group-hover:scale-105" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"></div>
+      </div>
+
+      <div className="px-5 sm:px-8 md:px-16 pb-10 md:pb-16 relative">
+        <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white dark:border-slate-800 shadow-2xl overflow-hidden -mt-12 md:-mt-16 relative z-20 bg-white">
+          <SiteImage src={siteConfig.avatarUrl} alt="avatar" className="w-full h-full object-cover" />
+        </div>
+
+        {/* 🌟 核心修复区：手机端排版优雅适配 */}
+        <div className="mt-4 md:mt-6 mb-6 md:mb-8 relative flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-4">
+          <div className="text-center md:text-left">
+
+            
           </div>
+
+
         </div>
 
         <div className="w-full h-px bg-slate-300/50 dark:bg-slate-700 mb-6 md:mb-8"></div>
@@ -198,7 +195,7 @@ export default function AboutClient({
                   .dark .prose p code, .dark .prose li code { background-color: rgba(99, 102, 241, 0.2) !important; color: #818cf8 !important; }
                   .prose img { display: block !important; margin: 1.5rem auto !important; border-radius: 1rem !important; box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important; max-width: 100% !important; height: auto !important; }
 
-                  .prose pre code .hljs-comment, .prose pre code .hljs-quote { color: #5c6370 !important; font-style: italic !important; }
+                  .prose pre code .hljs-quote { color: #5c6370 !important; font-style: italic !important; }
                   .prose pre code .hljs-doctag, .prose pre code .hljs-keyword, .prose pre code .hljs-formula { color: #c678dd !important; }
                   .prose pre code .hljs-section, .prose pre code .hljs-name, .prose pre code .hljs-selector-tag, .prose pre code .hljs-deletion, .prose pre code .hljs-subst { color: #e06c75 !important; }
                   .prose pre code .hljs-literal { color: #56b6c2 !important; }
@@ -311,7 +308,7 @@ export default function AboutClient({
                         className="flex flex-col md:flex-row md:items-center gap-3 bg-white/60 dark:bg-slate-800/60 backdrop-blur-md p-4 rounded-2xl border border-white/50 dark:border-white/5 shadow-sm hover:shadow-lg transition-all group-hover:-translate-y-1 cursor-pointer block relative overflow-hidden"
                       >
                         <div className="flex items-center gap-3 w-full md:w-auto">
-                          <img src={siteConfig.avatarUrl} alt="author" className="w-8 h-8 md:w-10 md:h-10 rounded-full border-2 border-white dark:border-slate-700 shadow-sm shrink-0" />
+                          <SiteImage src={siteConfig.avatarUrl} alt="author" className="w-8 h-8 md:w-10 md:h-10 rounded-full border-2 border-white dark:border-slate-700 shadow-sm shrink-0" />
 
                           <div className="flex flex-col flex-1 min-w-0">
                             <div className="flex items-center gap-2">
@@ -321,7 +318,7 @@ export default function AboutClient({
                               </span>
                             </div>
 
-                            <div className="text-[10px] md:hidden font-mono text-slate-400 mt-0.5">
+                            <div className="date-time text-[10px] md:hidden text-slate-400 mt-0.5">
                               {formatDateTime(act.date)}
                             </div>
                           </div>
@@ -342,7 +339,7 @@ export default function AboutClient({
                           <div className="flex-1 hidden md:block"></div>
                         )}
 
-                        <div className="hidden md:block text-[11px] font-mono text-slate-400 shrink-0 ml-auto bg-slate-100 dark:bg-slate-900/50 px-2 py-1 rounded-md">
+                        <div className="date-time hidden md:block text-[11px] text-slate-400 shrink-0 ml-auto px-2 py-1">
                           {formatDateTime(act.date)}
                         </div>
                       </Link>
@@ -360,6 +357,7 @@ export default function AboutClient({
         </AnimatePresence>
 
       </div>
-    </div>
+    </div></>
   );
 }
+

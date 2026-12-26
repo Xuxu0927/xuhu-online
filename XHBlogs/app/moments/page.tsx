@@ -57,4 +57,4 @@ export default function MomentsPage() {
     </div>
   );
 }
-export const dynamic="force-dynamic";
+export const revalidate=60;

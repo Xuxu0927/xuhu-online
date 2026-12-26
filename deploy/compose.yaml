@@ -7,7 +7,9 @@ services:
     image: xhblogs-api:${RELEASE_TAG:-current}
     restart: unless-stopped
     environment:
-      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://localhost:18081}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-https://xuhu.online}
+      ADMIN_ALLOWED_ORIGINS: ${ADMIN_ALLOWED_ORIGINS:-}
+      CMS_TRUSTED_PROXY_IPS: ${CMS_TRUSTED_PROXY_IPS:-}
     volumes:
       - ../runtime/content:/data/content
       - ../runtime/secrets:/data/secrets
@@ -30,7 +32,6 @@ services:
     environment:
       CMS_INTERNAL_URL: http://api:8000
       CONTENT_ROOT: /data/content
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       QWEATHER_KEY: ${QWEATHER_KEY:-}
     ports:
       - "127.0.0.1:18080:3000"

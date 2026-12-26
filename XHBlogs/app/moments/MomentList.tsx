@@ -1,9 +1,37 @@
 "use client";
+import PageHeader from '@/components/PageHeader';
+import PublicMasonry,{MasonryItem} from '@/components/PublicMasonry';
 
-import { useState, useMemo } from 'react';
-import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
-import { MapPin, MessageSquare, Clock, Sparkles, Search, ArrowDownAZ, ArrowUpZA, ChevronLeft, ChevronRight, Ghost } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef, useId } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { MapPin, MessageSquare, Clock, ChevronLeft, ChevronRight, Ghost } from 'lucide-react';
+import MomentBackdrop from '@/components/MomentBackdrop';
 import MomentComments from '../../components/MomentComments';
+import {useSiteConfig} from '@/components/SiteConfigProvider';
+import {commentsAllowed} from '@/lib/comment-policy';
+
+function MomentContent({ content }: { content: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const [hasOverflow, setHasOverflow] = useState(false);
+  const contentRef = useRef<HTMLParagraphElement>(null);
+  const contentId = useId();
+
+  useEffect(() => {
+    const element = contentRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+      setHasOverflow(element.scrollHeight > lineHeight * 5 + 1);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [content]);
+
+  return <div>
+    <p ref={contentRef} id={contentId} data-testid="moment-content" className={`text-slate-800 dark:text-slate-200 text-base leading-relaxed whitespace-pre-wrap font-medium break-words ${expanded ? '' : 'line-clamp-5'}`}>{content}</p>
+    {(hasOverflow || expanded) && <button type="button" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)} className="mt-2 min-h-9 text-sm font-medium text-indigo-600 dark:text-indigo-400 rounded-md px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 hover:underline">{expanded ? '收起' : '展开全文'}</button>}
+  </div>;
+}
 
 function timeAgo(dateStr: string) {
   const date = new Date(dateStr);
@@ -16,6 +44,7 @@ function timeAgo(dateStr: string) {
 }
 
 export default function MomentList({ moments, authorName, avatarUrl }: any) {
+  const site=useSiteConfig(),canComment=commentsAllowed('/moments',site.giscusConfig,site.commentPages);
   const [openCommentId, setOpenCommentId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
@@ -52,69 +81,28 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
     setLightbox({ ...lightbox, index: (lightbox.index - 1 + lightbox.images.length) % lightbox.images.length });
   };
 
-  const renderImages = (images: string[]) => {
-    if (!images || images.length === 0) return null;
-    const count = images.length;
-
-    if (count === 1) {
-      return (
-        <div className="mt-4 md:mt-8 flex justify-start sm:justify-center w-full">
-          <div onClick={() => setLightbox({ images, index: 0 })} className="max-w-[80%] sm:max-w-[280px] overflow-hidden rounded-xl md:rounded-2xl border border-slate-200/50 dark:border-white/10 shadow-lg md:shadow-xl cursor-zoom-in group">
-            <img src={images[0]} alt="moment" className="w-full h-auto max-h-[300px] md:max-h-[400px] object-contain group-hover:scale-105 transition-transform duration-500" />
-          </div>
-        </div>
-      );
-    }
-
-    const columns = count === 4 ? 2 : 3;
-    const maxWidth = count === 4 ? '210px' : '320px';
-
-    return (
-      <div className="w-full flex justify-start sm:justify-center mt-4 md:mt-8">
-        <div className="grid gap-1.5 md:gap-2 sm:mx-auto" style={{ gridTemplateColumns: `repeat(${columns}, 1fr)`, width: '100%', maxWidth: maxWidth }}>
-          {images.slice(0, 9).map((src, idx) => {
-            const isLastVisible = idx === 8 && count > 9;
-            return (
-              <div key={idx} onClick={() => setLightbox({ images, index: idx })} className="group relative aspect-square overflow-hidden rounded-lg md:rounded-xl bg-slate-200/20 dark:bg-slate-700/20 border border-slate-200/50 dark:border-white/10 cursor-zoom-in">
-                <img src={src} alt="moment" className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                {isLastVisible && (
-                  <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white backdrop-blur-[2px]">
-                    <span className="text-lg md:text-xl font-black">+{count - 9}</span>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  };
-
   const renderMomentCard = (moment: any) => (
-    <motion.div
-      key={moment.id}
-      layout
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.9 }}
-      transition={{ duration: 0.4, type: 'spring', stiffness: 100 }}
-      className="flex flex-col bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-3xl md:rounded-[40px] shadow-lg md:shadow-xl border border-white/40 dark:border-white/10 p-5 md:p-10 transition-shadow hover:shadow-2xl overflow-hidden relative group w-full"
+    <MasonryItem key={moment.id}><article
+      data-testid="moment-card"
+      id={`moment-${moment.id}`} data-moment-id={moment.id}
+      className={`public-card moment-surface ${moment.images?.length?'has-background':''} flex flex-col bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-2xl shadow-lg border border-white/40 dark:border-white/10 p-5 overflow-hidden relative group w-full`}
     >
-      <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-8 pb-4 md:pb-6 border-b border-slate-200/50 dark:border-slate-700/50 relative">
-        <div className="w-10 h-10 md:w-14 md:h-14 shrink-0 rounded-xl md:rounded-2xl overflow-hidden shadow-sm md:shadow-md border-2 border-white dark:border-slate-700">
+      <MomentBackdrop images={moment.images}/>
+      <div className="flex items-center gap-3 mb-3 pb-3 border-b border-slate-200/50 dark:border-slate-700/50 relative">
+        <div className="w-10 h-10 shrink-0 rounded-xl overflow-hidden shadow-sm border-2 border-white dark:border-slate-700">
           <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover" />
         </div>
         <div className="flex flex-col">
           <h3 className="text-base md:text-lg font-black text-[#576b95] dark:text-[#7f99cc] tracking-wide">{authorName}</h3>
-          <div className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] text-slate-400 font-bold mt-0.5 md:mt-1"><Clock size={10} className="md:w-3 md:h-3" /> {timeAgo(moment.date)}</div>
+          <div className="date-time flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] text-slate-400 mt-0.5 md:mt-1"><Clock size={10} className="md:w-3 md:h-3" /> {timeAgo(moment.date)}</div>
         </div>
       </div>
 
-      <p className="text-slate-800 dark:text-slate-200 text-[14px] md:text-[16px] leading-relaxed whitespace-pre-wrap font-medium break-words">{moment.content}</p>
+      <MomentContent content={moment.content || ''} />
 
-      {renderImages(moment.images)}
+      {moment.images?.length>0&&<button type="button" className="moment-photo-link" onClick={()=>setLightbox({images:moment.images,index:0})}>查看图片{moment.images.length>1?` · ${moment.images.length} 张`:""}</button>}
 
-      <div className="mt-5 md:mt-10 flex items-center justify-between">
+      <div className="mt-4 flex items-center justify-between">
         <div className="min-w-0 flex-1 pr-2">
           {moment.location && (
             <span className="inline-flex items-center gap-1 md:gap-1.5 text-[9px] md:text-[11px] font-bold px-2 md:px-3 py-1 md:py-1.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 max-w-full truncate border border-indigo-500/10">
@@ -124,64 +112,34 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
             </span>
           )}
         </div>
-        <button onClick={() => setOpenCommentId(openCommentId === moment.id ? null : moment.id)} className={`w-8 h-8 md:w-10 md:h-10 flex items-center justify-center shrink-0 rounded-full transition-all shadow-sm ${openCommentId === moment.id ? 'bg-indigo-500 text-white shadow-indigo-500/30 rotate-12' : 'bg-white/80 dark:bg-slate-800 text-slate-400 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
+        {canComment&&<button type="button" aria-label={openCommentId === moment.id ? '收起评论' : '展开评论'} aria-expanded={openCommentId === moment.id} onClick={() => setOpenCommentId(openCommentId === moment.id ? null : moment.id)} className={`w-10 h-10 flex items-center justify-center shrink-0 rounded-full transition-all shadow-sm ${openCommentId === moment.id ? 'bg-indigo-500 text-white shadow-indigo-500/30 rotate-12' : 'bg-white/80 dark:bg-slate-800 text-slate-400 hover:text-indigo-500 hover:bg-slate-700'}`}>
           <MessageSquare size={14} className="md:w-4 md:h-4" />
-        </button>
+        </button>}
       </div>
 
       <AnimatePresence>
-        {openCommentId === moment.id && (
+        {canComment&&openCommentId === moment.id && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1, marginTop: 16 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             <div className="bg-slate-50/50 dark:bg-slate-900/50 rounded-2xl md:rounded-3xl p-4 md:p-6 border border-slate-200/50 dark:border-slate-700/50 relative shadow-inner">
               <div className="absolute -top-2 right-6 md:right-8 w-4 h-4 bg-slate-50/50 dark:bg-slate-900/50 rotate-45 border-l border-t border-slate-200/50"></div>
-              <MomentComments id={`/moments/${moment.id}`} />
+              <MomentComments id={moment.id} />
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.div>
+    </article></MasonryItem>
   );
 
   return (
-    <div className="w-[95%] md:w-[90%] max-w-6xl mx-auto py-6 md:py-10 mt-24 md:mt-28 relative z-10 flex-1 flex flex-col min-h-[85vh]">
+    <div className="page-shell flex-1 flex flex-col min-h-[85vh]">
 
-      <div className="mb-8 md:mb-14 text-center relative">
-        <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl md:text-5xl font-black text-slate-900 dark:text-white mb-2 md:mb-4 tracking-tighter">生活动态</motion.h1>
-        <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 font-medium italic opacity-80 flex items-center justify-center gap-1.5 md:gap-2">
-          <Sparkles size={12} className="md:w-3.5 md:h-3.5 text-indigo-500" /> “ 在代码之外捕捉瞬间的温度 ”
-        </p>
-      </div>
+      <PageHeader title={site.momentsTitle} tools={<div className="page-sort-controls" role="group" aria-label="说说排序"><button aria-pressed={sortOrder==='desc'} onClick={()=>setSortOrder('desc')}>最新</button><button aria-pressed={sortOrder==='asc'} onClick={()=>setSortOrder('asc')}>最早</button></div>} search={<input type="search" aria-label="搜索说说" placeholder="搜索内容或位置…" value={searchQuery} onChange={event=>setSearchQuery(event.target.value)}/>}/>
 
-      <div className="mb-10 md:mb-16 flex flex-col items-center gap-5 md:gap-8">
-        <div className="relative w-full max-w-lg group px-2 md:px-0">
-          <Search className="w-5 h-5 md:w-6 md:h-6 absolute left-6 md:left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors z-20 pointer-events-none" />
-          <input type="text" placeholder="搜寻被遗忘的记忆..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-xl md:rounded-2xl px-5 md:px-6 py-3 md:py-4 pl-12 md:pl-14 text-sm md:text-base text-slate-800 dark:text-white shadow-lg md:shadow-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all font-medium relative z-10" />
-        </div>
 
-        <div className="flex bg-white/50 dark:bg-slate-800/50 p-1 md:p-1.5 rounded-xl md:rounded-2xl border border-white/50 dark:border-white/10 shadow-sm relative z-10">
-          <button onClick={() => setSortOrder('desc')} className={`flex items-center gap-1.5 md:gap-2 px-4 md:px-6 py-1.5 md:py-2 rounded-lg md:rounded-xl text-[10px] md:text-xs font-black transition-all duration-300 ${sortOrder === 'desc' ? 'bg-indigo-500 text-white shadow-md md:shadow-lg scale-105' : 'text-slate-500 hover:text-indigo-500'}`}>
-            <ArrowDownAZ size={12} className="md:w-3.5 md:h-3.5"/> 最新
-          </button>
-          <button onClick={() => setSortOrder('asc')} className={`flex items-center gap-1.5 md:gap-2 px-4 md:px-6 py-1.5 md:py-2 rounded-lg md:rounded-xl text-[10px] md:text-xs font-black transition-all duration-300 ${sortOrder === 'asc' ? 'bg-indigo-500 text-white shadow-md md:shadow-lg scale-105' : 'text-slate-500 hover:text-indigo-500'}`}>
-            <ArrowUpZA size={12} className="md:w-3.5 md:h-3.5"/> 最早
-          </button>
-        </div>
-      </div>
-
-      <LayoutGroup>
         {processedMoments.length > 0 ? (
-          <div className="flex flex-col md:flex-row gap-5 md:gap-8 pb-32 w-full items-start">
-            <div className="flex-1 flex flex-col gap-5 md:gap-8 w-full min-w-0">
-              <AnimatePresence mode='popLayout'>
-                {processedMoments.filter((_, i) => i % 2 === 0).map(moment => renderMomentCard(moment))}
-              </AnimatePresence>
-            </div>
-            <div className="flex-1 flex flex-col gap-5 md:gap-8 w-full min-w-0">
-              <AnimatePresence mode='popLayout'>
-                {processedMoments.filter((_, i) => i % 2 === 1).map(moment => renderMomentCard(moment))}
-              </AnimatePresence>
-            </div>
-          </div>
+          <PublicMasonry testId="moment-list" className="public-masonry-moments pb-32 w-full">
+            {processedMoments.map(moment => renderMomentCard(moment))}
+          </PublicMasonry>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center py-12 md:py-24 min-h-[300px] md:min-h-[450px]">
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center text-center px-6 md:px-10 py-12 md:py-20 bg-white/40 dark:bg-slate-800/30 backdrop-blur-3xl rounded-[32px] md:rounded-[50px] border border-white/30 dark:border-white/10 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.1)] max-w-lg w-full mx-auto">
@@ -189,12 +147,11 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
                 <div className="absolute inset-0 bg-indigo-500/20 blur-2xl rounded-full animate-pulse"></div>
                 <Ghost size={32} className="md:w-12 md:h-12 text-indigo-500 relative z-10" strokeWidth={1.5} />
               </div>
-              <h2 className="text-xl md:text-3xl font-black text-slate-900 dark:text-white mb-2 md:mb-4 tracking-tight">{searchQuery ? "没找到相关记忆" : "朋友圈空空如也"}</h2>
-              <p className="text-slate-500 dark:text-slate-400 font-medium text-sm md:text-lg leading-relaxed px-2 md:px-4">{searchQuery ? `尝试精简你的搜索词，或者换个心情再次出发。` : `还没有记录下任何生活碎片呢。`}</p>
+              <h2 className="text-xl md:text-3xl font-black text-slate-900 dark:text-white mb-2 md:mb-4 tracking-tight">{searchQuery ? "没有找到相关说说" : "暂无说说"}</h2>
             </motion.div>
           </div>
         )}
-      </LayoutGroup>
+
 
       <AnimatePresence>
         {lightbox && (
@@ -222,3 +179,4 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
     </div>
   );
 }
+

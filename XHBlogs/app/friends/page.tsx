@@ -1,3 +1,4 @@
+import {readCollection} from '@/lib/content';
 import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
 import FriendsBoard from './FriendsBoard';
@@ -13,11 +14,11 @@ export default function FriendsPage() {
     <div className="min-h-screen relative pb-20">
       <Navbar />
       <PageTransition>
-        <div className="mt-28">
-          <FriendsBoard />
+        <div>
+          <FriendsBoard friendsData={readCollection('friends')} />
         </div>
       </PageTransition>
     </div>
   );
 }
-export const dynamic="force-dynamic";
+export const revalidate=60;

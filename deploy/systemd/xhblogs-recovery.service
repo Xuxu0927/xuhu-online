@@ -1,0 +1,11 @@
+[Unit]
+Description=XHBlogs bounded unhealthy service recovery
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/xhblogs
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/xhblogs/deploy/maintenance.py recover --apply
+TimeoutStartSec=4min

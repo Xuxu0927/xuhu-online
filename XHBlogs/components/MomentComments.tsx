@@ -1,2 +1,2 @@
 import Comments from "./Comments";
-export default function MomentComments(_props:{id:string}){return <Comments/>;}
+export default function MomentComments({id}:{id:string}){return <Comments thread={`moment/${id}`}/>;}

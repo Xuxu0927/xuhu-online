@@ -1,5 +1,6 @@
+import PageHeader from '@/components/PageHeader';
 import {renderMarkdown} from "@/lib/markdown";
-import {getContentRoot,contentPath} from "@/lib/content";
+import {getContentRoot,contentPath,runtimeSiteConfig as siteConfig} from "@/lib/content";
 // src/app/about/page.tsx
 import fs from 'fs';
 import path from 'path';
@@ -22,7 +23,7 @@ import PageTransition from '../../components/PageTransition';
 import AboutClient from '../../components/AboutClient';
 import { Suspense } from 'react';
 
-function getDirActivities(dirName: string, typeLabel: '文章' | '杂谈' | '说说', linkPrefix: string) {
+function getDirActivities(dirName: string, typeLabel: '文章' | '说说', linkPrefix: string) {
   const dirPath = path.join(getContentRoot(), dirName);
   if (!fs.existsSync(dirPath)) return [];
 
@@ -35,7 +36,7 @@ function getDirActivities(dirName: string, typeLabel: '文章' | '杂谈' | '说
       id: `${dirName}-${file}`,
       type: typeLabel,
       title: data.title || file.replace('.md', ''),
-      date: data.date ? new Date(data.date).toISOString() : '1970-01-01T00:00:00Z',
+      date: data.date || '1970-01-01',
       url: `/${linkPrefix}/${file.replace('.md', '')}`
     };
   });
@@ -44,7 +45,7 @@ function getDirActivities(dirName: string, typeLabel: '文章' | '杂谈' | '说
 export default async function AboutPage() {
   const fullPath = path.join(getContentRoot(), 'about.md');
   let contentHtml = "博主很懒，还没有写自我介绍哦...";
-  let coverImage = "https://bu.dusays.com/2026/03/24/69c23dc278c78.jpg";
+  let coverImage = "/images/site/evening.webp";
 
   try {
     const fileContents = fs.readFileSync(fullPath, 'utf8');
@@ -81,10 +82,9 @@ export default async function AboutPage() {
   }
 
   const posts = getDirActivities('posts', '文章', 'posts');
-  const chatters = getDirActivities('chatters', '杂谈', 'chatter');
   const moments = getDirActivities('moments', '说说', 'moments');
 
-  const allActivities = [...posts, ...chatters, ...moments].sort((a, b) => {
+  const allActivities = [...posts, ...moments].sort((a, b) => {
     return new Date(b.date).getTime() - new Date(a.date).getTime();
   });
 
@@ -92,7 +92,7 @@ export default async function AboutPage() {
     <div className="min-h-screen relative pb-20">
       <Navbar />
       <PageTransition>
-        <main className="w-[95%] md:w-[90%] max-w-4xl mx-auto mt-24 md:mt-28 relative z-10">
+        <main className="page-shell">
 
           {/* 🌟 注入 About 页面专用的高颜值 Prose 全局样式 */}
           <style dangerouslySetInnerHTML={{ __html: `
@@ -180,7 +180,7 @@ export default async function AboutPage() {
             .prose img { display: block !important; margin: 1.5rem auto !important; border-radius: 1rem !important; box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important; max-width: 100% !important; height: auto !important; }
 
             /* 🌟 Atom One Dark 顶级补丁 */
-            .prose pre code .hljs-comment, .prose pre code .hljs-quote { color: #5c6370 !important; font-style: italic !important; }
+            .prose pre code .hljs-quote { color: #5c6370 !important; font-style: italic !important; }
             .prose pre code .hljs-doctag, .prose pre code .hljs-keyword, .prose pre code .hljs-formula { color: #c678dd !important; }
             .prose pre code .hljs-keyword.type_, .prose pre code .hljs-type { color: #c678dd !important; } 
             .prose pre code .hljs-section, .prose pre code .hljs-name, .prose pre code .hljs-selector-tag, .prose pre code .hljs-deletion, .prose pre code .hljs-subst { color: #e06c75 !important; }
@@ -218,4 +218,4 @@ export default async function AboutPage() {
     </div>
   );
 }
-export const dynamic="force-dynamic";
+export const revalidate=60;

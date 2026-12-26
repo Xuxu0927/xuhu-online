@@ -1,0 +1,10 @@
+[Unit]
+Description=Sample XHBlogs service health every five minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=5min
+Unit=xhblogs-recovery.service
+
+[Install]
+WantedBy=timers.target

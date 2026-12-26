@@ -1,0 +1,6 @@
+ARG VERIFIED_WEB_IMAGE=xhblogs-web:current
+FROM ${VERIFIED_WEB_IMAGE}
+USER root
+COPY package.json package-lock.json /app/
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+USER node

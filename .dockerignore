@@ -1,7 +1,9 @@
 .git
 .venv
+.venv-local
 .idea
 .backups
+backups
 .superpowers
 runtime
 **/node_modules
@@ -9,8 +11,14 @@ runtime
 **/__pycache__
 **/test-results
 **/playwright-report
+**/.test-temp
+**/.backups
+**/.cache
+XHBlogs/tests
 *.zip
 *.tar.gz
 **/.env*
 !**/.env.example
 picture
+deploy/.api-source.json
+deploy/.api-source.tmp

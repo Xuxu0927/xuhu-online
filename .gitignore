@@ -1,4 +1,5 @@
 .venv/
+.venv-local/
 **/node_modules/
 **/.next/
 **/out/
@@ -6,6 +7,8 @@
 **/*.pyc
 .pytest_cache/
 **/.pytest_cache/
+**/.test-temp/
+**/.cache/
 .idea/
 .superpowers/
 .backups/
@@ -34,3 +37,6 @@ my-blog-manager/window_config.json
 my-blog-manager/public/backend_config.json
 deploy/.release-state.json
 deploy/.release-state.tmp
+deploy/.api-source.json
+deploy/.api-source.tmp
+deploy/frontend-output/

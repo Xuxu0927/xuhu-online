@@ -1,13 +1,16 @@
 "use client";
+import type {Project} from '@/data/projects';
+import PageHeader from '@/components/PageHeader';
+import PublicMasonry,{MasonryItem} from '@/components/PublicMasonry';
 import {useSiteData} from "@/components/SiteConfigProvider";
 
 import { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import BackButton from '../../components/BackButton'; // 注意层级路径
 
 
-export default function ProjectsBoard() {
-  const projectsData=useSiteData().projects;
+
+
+export default function ProjectsBoard({projectsData}:{projectsData:Project[]}) {
+  const {config:siteConfig}=useSiteData();
 
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -21,60 +24,23 @@ export default function ProjectsBoard() {
       project.description.toLowerCase().includes(query) ||
       project.tags.some(tag => tag.toLowerCase().includes(query))
     );
-  }, [searchQuery]);
+  }, [searchQuery, projectsData]);
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 sm:px-10 py-10 relative z-10">
+    <div className="page-shell">
 
-      {/* 顶部返回按钮与标题 */}
-      <div className="mb-8 flex flex-col items-center md:items-start">
-        <div className="w-full flex justify-start mb-6">
-          <BackButton />
-        </div>
-        <div className="text-center md:text-left w-full">
-          <h1 className="text-4xl font-black text-slate-900 dark:text-white mb-4 tracking-widest drop-shadow-sm uppercase">
-            Projects Matrix
-          </h1>
-          <p className="text-slate-600 dark:text-slate-400 font-serif">
-            开源项目、科研代码与实验室折腾记录。
-          </p>
-        </div>
-      </div>
+      <PageHeader title={siteConfig.projectsTitle} search={<input type="search" aria-label="搜索项目" placeholder="搜索项目名称、描述或技术栈…" value={searchQuery} onChange={event=>setSearchQuery(event.target.value)}/>}/>
 
-      {/* 居中的搜索框 */}
-      <div className="mb-12 flex justify-center w-full">
-        <div className="relative w-full max-w-lg">
-          <input
-            type="text"
-            placeholder="搜索项目名称、描述或技术栈..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 rounded-full px-6 py-3 pl-12 text-slate-800 dark:text-white shadow-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder-slate-500 font-serif"
-          />
-          <svg className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-        </div>
-      </div>
-
-      {/* 矩阵展示区：CSS Grid 布局 */}
-      <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 relative">
-        <AnimatePresence>
-          {filteredProjects.map((project) => (
-            <motion.div
-              layout
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: -20 }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
-              key={project.id}
-              className="h-full"
-            >
+      {(['mine','other'] as const).map(category=><section key={category} aria-labelledby={`projects-${category}`} className="mb-10">
+      <h2 id={`projects-${category}`} className="mb-5 text-xl md:text-2xl font-bold text-slate-900 dark:text-slate-100">{category==='mine'?'我的项目':'其他项目'}</h2>
+      <PublicMasonry className="public-masonry-projects">
+          {filteredProjects.filter(project=>(project.category||'mine')===category).map((project) => (
+            <MasonryItem key={project.id}>
               <a
-                href={project.githubUrl}
+                id={`project-${project.id}`} href={project.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block h-full rounded-3xl bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl border border-white/40 dark:border-white/10 shadow-xl overflow-hidden hover:shadow-indigo-500/20 transition-all duration-700 hover:-translate-y-1 group relative p-6 md:p-8"
+                className="public-card block rounded-3xl bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl border border-white/40 dark:border-white/10 shadow-xl overflow-hidden group relative p-6 md:p-8"
               >
                 {/* 装饰性光晕 */}
                 <div className="absolute -top-10 -right-10 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl group-hover:bg-indigo-500/20 transition-colors duration-700"></div>
@@ -82,9 +48,9 @@ export default function ProjectsBoard() {
                 <div className="flex items-start justify-between mb-4 relative z-10">
                   <div className="flex items-center gap-4">
                     <span className="text-4xl">{project.icon}</span>
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                    <h3 className="text-2xl font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                       {project.name}
-                    </h2>
+                    </h3>
                   </div>
                   {/* GitHub 图标 */}
                   <svg className="w-8 h-8 text-slate-400 group-hover:text-slate-800 dark:group-hover:text-white transition-colors flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
@@ -92,7 +58,7 @@ export default function ProjectsBoard() {
                   </svg>
                 </div>
 
-                <p className="text-sm text-slate-700 dark:text-slate-300 font-serif leading-relaxed line-clamp-3 mb-6 relative z-10 min-h-[60px]">
+                <p className="text-sm text-slate-700 dark:text-slate-300 font-serif leading-relaxed whitespace-pre-wrap break-words mb-6 relative z-10">
                   {project.description}
                 </p>
 
@@ -104,20 +70,17 @@ export default function ProjectsBoard() {
                   ))}
                 </div>
               </a>
-            </motion.div>
+            </MasonryItem>
           ))}
-        </AnimatePresence>
 
-        {filteredProjects.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="col-span-full text-center py-20 text-slate-500 font-serif w-full"
-          >
-            云端尚未建立代号为 [{searchQuery}] 的档案...
-          </motion.div>
+
+        {!filteredProjects.some(project=>(project.category||'mine')===category) && (
+          <p role="status" className="py-6 text-slate-500 w-full">
+            暂无项目
+          </p>
         )}
-      </motion.div>
+      </PublicMasonry>
+      </section>)}
 
     </div>
   );

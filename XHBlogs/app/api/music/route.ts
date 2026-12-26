@@ -1,4 +1,5 @@
-﻿import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
+import {createMusicCache} from '@/lib/music-cache'
 
 const NET_EASE_HEADERS = {
   'User-Agent':
@@ -18,18 +19,7 @@ type SongResult = {
   error?: string
 }
 
-export async function GET(request: NextRequest) {
-  const ids = request.nextUrl.searchParams.get('ids')
-  if (!ids) {
-    return NextResponse.json({ error: 'Missing ids parameter' }, { status: 400 })
-  }
-
-  const songIds = ids.split(',').map((id) => id.trim()).filter(Boolean)
-
-  if(songIds.length>20||songIds.some(id=>!/^\d{1,20}$/.test(id)))return NextResponse.json({error:'Invalid song ids'},{status:400});
-
-  const results: SongResult[] = await Promise.all(
-    songIds.map(async (songId): Promise<SongResult> => {
+const musicCache=createMusicCache<SongResult>(async(songId)=>{
       try {
         const [detailRes, lrcRes] = await Promise.all([
           fetch(
@@ -42,6 +32,7 @@ export async function GET(request: NextRequest) {
           ).catch(() => null),
         ])
 
+        if (!detailRes.ok) return {id:songId,error:'unavailable'}
         const detail = await detailRes.json()
         const song = detail.songs?.[0]
 
@@ -71,12 +62,20 @@ export async function GET(request: NextRequest) {
           url: `https://music.163.com/song/media/outer/url?id=${songId}.mp3`,
           lrc: lrcText,
         }
-      } catch (error) {
-        console.error(`[api/music] 获取歌曲 ${songId} 失败:`, error)
-        return { id: songId, error: String(error) }
+      } catch {
+        
+        return { id: songId, error: 'unavailable' }
       }
-    }),
-  )
 
-  return NextResponse.json(results)
+},{isError:value=>Boolean(value.error)});
+
+export async function GET(request: NextRequest) {
+ const ids=request.nextUrl.searchParams.get('ids');
+ if(!ids)return NextResponse.json({error:'Missing ids parameter'},{status:400});
+ const songIds=ids.split(',').map(id=>id.trim()).filter(Boolean);
+ if(!songIds.length||songIds.length>20||songIds.some(id=>!/^\d{1,20}$/.test(id)))return NextResponse.json({error:'Invalid song ids'},{status:400});
+ const results=await Promise.all(songIds.map(id=>musicCache.get(id).catch(()=>({id,error:'unavailable'}))));
+ const failed=results.some(song=>'error' in song);
+ return NextResponse.json(results,{headers:{'Cache-Control':failed?'no-store':'public, max-age=60, s-maxage=300'}});
 }
+

@@ -1,0 +1,10 @@
+ARG VERIFIED_WEB_IMAGE=xhblogs-web:current
+FROM ${VERIFIED_WEB_IMAGE}
+ARG PREBUILT_DIR=deploy/frontend-output
+USER root
+RUN rm -rf /app/.next /app/public
+COPY --chown=node:node ${PREBUILT_DIR}/next/ /app/.next/
+COPY --chown=node:node ${PREBUILT_DIR}/server.js /app/server.js
+COPY --chown=node:node XHBlogs/runtime-cache-handler.cjs /app/runtime-cache-handler.cjs
+COPY --chown=node:node XHBlogs/public/ /app/public/
+USER node

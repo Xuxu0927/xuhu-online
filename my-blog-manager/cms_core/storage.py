@@ -7,7 +7,7 @@ from pathlib import Path
 from filelock import FileLock
 
 IDENTIFIER = re.compile(r'^[\w-]{1,120}$', re.UNICODE)
-CATEGORIES = {'posts', 'chatters', 'moments', 'drafts', 'uploads'}
+CATEGORIES = {'posts', 'chapters', 'chatters', 'moments', 'drafts', 'uploads'}
 
 def safe_path(root: Path, category: str, item_id: str, suffix: str) -> Path:
     if category not in CATEGORIES or not IDENTIFIER.fullmatch(item_id):
