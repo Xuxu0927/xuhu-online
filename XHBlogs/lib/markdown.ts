@@ -16,6 +16,9 @@ const markdownProcessor = unified().use(remarkParse).use(remarkGfm).use(remarkMa
   .use(remarkRehype,{allowDangerousHtml:true}).use(rehypeRaw).use(rehypeSanitize)
   .use(imageDelivery).use(rehypeSlug).use(rehypeHighlight).use(rehypeKatex).use(rehypeStringify).freeze();
 
+export async function renderUncached(markdown:string){
+ return String(await markdownProcessor.process(markdown));
+}
 export function renderMarkdown(markdown:string):Promise<string>{
- return markdownRenderCache.get(markdown,async()=>String(await markdownProcessor.process(markdown)));
+ return markdownRenderCache.get(markdown,()=>renderUncached(markdown));
 }

@@ -16,6 +16,9 @@ class ArticleInput(BaseModel):
     commentsEnabled: bool=Field(default=True,strict=True)
     pinned: bool=Field(default=False,strict=True)
     hidden: bool=Field(default=False,strict=True)
+    featured: bool=Field(default=True,strict=True)
+    outline: bool | None=Field(default=None,strict=True)
+    expectedVersion: str | None=Field(default=None,max_length=64,exclude=True)
     @field_validator('id')
     @classmethod
     def bounded_id(cls,value):
@@ -50,6 +53,7 @@ class OperationInput(BaseModel):
     kind: Literal['publish']
     resourceId: str=Field(pattern=r'^[\w-]{1,120}$')
     payload: dict
+    expectedVersion: str | None=Field(default=None,max_length=64)
 
 class OperationBatch(BaseModel):
     operations: list[OperationInput]=Field(max_length=100)

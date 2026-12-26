@@ -5,15 +5,7 @@ import {getContentRoot,contentPath,runtimeSiteConfig as siteConfig} from "@/lib/
 import fs from 'fs';
 import path from 'path';
 import matter from "@/lib/frontmatter";
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import remarkGfm from 'remark-gfm'; // 🌟 引入 GFM 以支持 ~~删除线~~
-import remarkMath from 'remark-math';
-import remarkRehype from 'remark-rehype';
-import rehypeHighlight from 'rehype-highlight';
-import rehypeKatex from 'rehype-katex';
-import rehypeStringify from 'rehype-stringify';
-
+import {prepareMarkdown} from '@/lib/prepare-markdown';
 // 引入高亮主题
 import 'highlight.js/styles/atom-one-dark.css';
 import 'katex/dist/katex.min.css';
@@ -32,6 +24,7 @@ function getDirActivities(dirName: string, typeLabel: '文章' | '说说', linkP
   return files.map(file => {
     const content = fs.readFileSync(path.join(dirPath, file), 'utf8');
     const { data } = matter(content);
+    if(data.hidden)return null;
     return {
       id: `${dirName}-${file}`,
       type: typeLabel,
@@ -39,7 +32,7 @@ function getDirActivities(dirName: string, typeLabel: '文章' | '说说', linkP
       date: data.date || '1970-01-01',
       url: `/${linkPrefix}/${file.replace('.md', '')}`
     };
-  });
+  }).filter(item=>item!==null);
 }
 
 export default async function AboutPage() {
@@ -49,31 +42,9 @@ export default async function AboutPage() {
 
   try {
     const fileContents = fs.readFileSync(fullPath, 'utf8');
-    // 🌟 改为 let，以便进行文本预清洗
     const {data,content:rawContent}=matter(fileContents);
-  let content=rawContent;
     if (data.cover) coverImage = data.cover;
-
-    // ==========================================
-    // 🌟 解析前物理清洗区
-    // ==========================================
-    // 1. 强行给没有语言标记的代码块加上 cpp 标签，防止侦测失败
-    content = content.replace(/^```\s*$/gm, '```cpp');
-    // 2. 强行修复数字列表缺少空格导致无法渲染为列表的 Bug (1.百度 -> 1. 百度)
-    content = content.replace(/^(\s*\d+)\.([^ \n])/gm, '$1. $2');
-
-    // 3. 🌟 拯救被 Markdown 引擎吞噬的“连续空行” (同步前台展示页的阵法)
-    content = content.replace(/\r\n/g, '\n').replace(/^[ \t]+$/gm, '');
-    const blocks = content.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~)/g);
-    content = blocks.map((block, index) => {
-      if (index % 2 === 1) return block; // 代码块绝对不碰
-      return block.replace(/\n{3,}/g, (match) => {
-        const brCount = match.length - 2;
-        return '\n\n' + '<br>'.repeat(brCount) + '\n\n';
-      });
-    }).join('');
-    // ==========================================
-
+    const content=prepareMarkdown(rawContent,data.title);
     const processedContent = await renderMarkdown(content);
 
     contentHtml = processedContent.toString();

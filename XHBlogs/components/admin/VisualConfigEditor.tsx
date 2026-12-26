@@ -36,7 +36,7 @@ function writeField(value:ObjectValue,key:string,next:unknown):ObjectValue{
  const [head,...tail]=key.split('.');
  return {...value,[head]:tail.length?writeField(isObject(value[head])?value[head]:{},tail.join('.'),next):next};
 }
-function parse(value:string,kind:Kind):{data:unknown;error:string}{
+export function parseConfig(value:string,kind:Kind):{data:unknown;error:string}{
  try{
   const data:unknown=JSON.parse(value);
   if(kind==='settings'){
@@ -89,7 +89,7 @@ export default function VisualConfigEditor({kind,json,onChange,onSave,busy,uploa
  const [expanded,setExpanded]=useState(initialItemId);
  const [pendingUploads,setPendingUploads]=useState(0);
  async function guardedUpload(file:File){setPendingUploads(count=>count+1);try{return await upload(file);}finally{setPendingUploads(count=>count-1);}}
- const {data,error}=parse(json,kind);
+ const {data,error}=parseConfig(json,kind);
  const update=(value:unknown)=>onChange(JSON.stringify(value,null,2));
  const label=kind==='settings'?'网站设置':kind==='albums'?'相册':kind==='friends'?'友链':'项目';
  const rows=Array.isArray(data)?data as ObjectValue[]:[];

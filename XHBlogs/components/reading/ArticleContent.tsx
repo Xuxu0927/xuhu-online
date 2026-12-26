@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef} from 'react';
+import {useFeedback} from '../ToastProvider';
 import 'katex/dist/katex.min.css';
 import './article-content.css';
 
@@ -45,8 +46,23 @@ async function copyText(text:string):Promise<boolean>{
 
 export default function ArticleContent({html}:{html:string}){
  const root=useRef<HTMLDivElement>(null);
+ const feedback=useFeedback();
  useEffect(()=>{
   const cleanups:(()=>void)[]=[];
+  for(const heading of root.current?.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6')||[]){
+   const button=document.createElement('button');
+   button.type='button';button.className='copy-section';button.title='复制小节链接';
+   button.setAttribute('aria-label','复制小节链接');
+   const copyLink=async()=>{
+    const url=new URL(location.href);
+    url.hash=encodeURIComponent(heading.id);
+    if(await copyText(url.href))feedback('小节链接已复制');
+    else feedback('复制失败，请手动复制地址','error');
+   };
+   button.addEventListener('click',copyLink);
+   heading.append(button);
+   cleanups.push(()=>{button.removeEventListener('click',copyLink);button.remove();});
+  }
   for(const pre of root.current?.querySelectorAll('pre')||[]){
    const code=pre.querySelector('code');if(!code)continue;
    let wrapper=pre.parentElement;
@@ -76,6 +92,6 @@ export default function ArticleContent({html}:{html:string}){
    cleanups.push(()=>{button.removeEventListener('click',copy);if(timer)clearTimeout(timer);});
   }
   return ()=>cleanups.forEach(cleanup=>cleanup());
- },[html]);
+ },[html,feedback]);
  return <div id="article-content" ref={root} className="article-content prose prose-slate dark:prose-invert max-w-none" dangerouslySetInnerHTML={{__html:html}}/>;
 }

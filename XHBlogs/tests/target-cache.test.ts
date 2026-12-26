@@ -16,5 +16,5 @@ it('skips draft edits, invalidates only successfully published content',async()=
  await invalidateContent(['drafts'],'https://example.com/',new Response(),fn);
  expect(fn).not.toHaveBeenCalled();
  await invalidateContent(['operations'],'https://example.com/',Response.json({results:[{type:'post',id:'one',success:true},{type:'post',id:'two',success:false}]}),fn);
- expect(fn.mock.calls.map(c=>c[0])).toEqual(['/','/posts','/timeline','/posts/one']);
+ expect(fn.mock.calls.map(c=>c[0])).toEqual(['/','/posts','/timeline','/about','/posts/one']);
 });

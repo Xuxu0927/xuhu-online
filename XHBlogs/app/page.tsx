@@ -30,7 +30,7 @@ const formatUpdateTime = formatArticleDate;
 export default function Home() {
  const albums=readCollection<Album>("albums");
   const allPosts=readPosts().sort((a,b)=>Number(b.pinned)-Number(a.pinned)).map(post=>({...post,formattedDate:formatUpdateTime(post.date)}));
-  const top5Posts = allPosts.length > 0 ? allPosts.slice(0, 5) : [{ slug: 'none', title: '暂无文章', description: '快去写第一篇吧！', cover: siteConfig.defaultPostCover, date: '', formattedDate: '' }];
+  const top5Posts = allPosts.length > 0 ? allPosts.filter(post=>post.featured!==false).slice(0, 5) : [{ slug: 'none', title: '暂无文章', description: '快去写第一篇吧！', cover: siteConfig.defaultPostCover, date: '', formattedDate: '' }];
 
   const momentDirectory=contentPath('moments');
   const moments=fs.existsSync(momentDirectory)?fs.readdirSync(momentDirectory).filter(file=>file.endsWith('.md')).map(file=>{

@@ -4,7 +4,9 @@ import PublicMasonry,{MasonryItem} from '@/components/PublicMasonry';
 import SiteImage from '../../components/SiteImage';
 import {useSiteData} from "@/components/SiteConfigProvider";
 import GalleryPhotoView,{GalleryViewControls} from './GalleryPhotoView';
-import {GALLERY_VIEW_KEY,galleryViewMode,type GalleryViewMode} from '@/lib/gallery-view';
+import {galleryHref,galleryRoot} from './gallery-location';
+import {useGalleryLocation} from './useGalleryLocation';
+import {CopyGalleryLink} from './GalleryPhotoView';
 
 import { useState, useMemo, useEffect } from 'react';
 import Navbar from '../../components/Navbar';
@@ -13,23 +15,19 @@ import {  Album } from '../../data/albums';
 
 export default function PhotoWallClient({albums}:{albums:Album[]}) {
   const {config}=useSiteData();
-  const [viewMode,setViewMode]=useState<GalleryViewMode>('grid');
-  const [preferenceReady,setPreferenceReady]=useState(false);
-  useEffect(()=>{try{setViewMode(galleryViewMode(localStorage.getItem(GALLERY_VIEW_KEY)));}catch{}setPreferenceReady(true);},[]);
-  useEffect(()=>{if(preferenceReady)try{localStorage.setItem(GALLERY_VIEW_KEY,viewMode);}catch{}},[viewMode,preferenceReady]);
-
-  const [currentAlbum, setCurrentAlbum] = useState<Album | null>(null);
+  const {state,openAlbum,closeAlbum,changeMode,select}=useGalleryLocation(albums);
+  const {album:currentAlbum,mode:viewMode}=state;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
-  const [isTransitioning, setIsTransitioning] = useState(false);
+
 
   useEffect(() => {
-    setIsTransitioning(true);
+    if(!searchQuery){setActiveQuery('');return;}
 
     const timer = setTimeout(() => {
       setActiveQuery(searchQuery.toLowerCase());
-      setIsTransitioning(false);
+
     }, 250);
 
     return () => clearTimeout(timer);
@@ -44,7 +42,7 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
     );
 
     const matchedPhotos = albums.flatMap(album =>
-      album.photos.map(p => ({ ...p, albumName: album.title }))
+      album.photos.map((p,index) => ({ ...p, albumName: album.title, album, index }))
     ).filter(photo => photo.caption?.toLowerCase().includes(activeQuery));
 
     return { matchedAlbums, matchedPhotos };
@@ -68,7 +66,7 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
                     className="w-full h-12 px-4 bg-white/40 dark:bg-slate-800/40 backdrop-blur-md border border-white/50 dark:border-white/10 rounded-full text-sm text-slate-800 dark:text-white placeholder-slate-500 dark:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 shadow-sm transition-all duration-700"
                   />
                 </div>}/>
-              <div className={`transition-opacity duration-300 ease-in-out ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}>
+              <div>
 
                 {activeQuery && matchedPhotos.length > 0 && (
                   <div className="mb-16">
@@ -88,11 +86,14 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
                 )}
 
                 <PublicMasonry className="mt-10">
-                  {matchedAlbums.map((album, index) => (
+                  {matchedAlbums.map(album => (
                     <MasonryItem key={album.id}>
-                    <div
-                      key={album.id}
-                      onClick={() => { setSearchQuery(''); setCurrentAlbum(album); }}
+                    <a
+                      href={galleryHref({...galleryRoot(viewMode),album})}
+                      onClick={event=>{
+                        if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
+                        event.preventDefault();openAlbum(album);
+                      }}
                       className="public-card group cursor-pointer flex flex-col items-center py-5 mb-8"
                     >
                       <div className="relative w-[85%] aspect-[4/3] mb-8">
@@ -118,14 +119,14 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
                         </div>
                         <p className="text-sm text-slate-600 dark:text-slate-400 whitespace-pre-wrap break-words">{album.description}</p>
                       </div>
-                    </div>
+                    </a>
                     </MasonryItem>
                   ))}
                 </PublicMasonry>
 
                 {activeQuery && matchedAlbums.length === 0 && matchedPhotos.length === 0 && (
                   <div className="text-center py-20 text-slate-500 font-medium">
-                    在泰拉大陆的任何角落都没找到相关的记忆...
+                    没有匹配的相册或照片
                   </div>
                 )}
               </div>
@@ -138,7 +139,7 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
                 <div>
                   <div className="flex items-center gap-4 mb-4">
                     <button
-                      onClick={() => setCurrentAlbum(null)}
+                      onClick={closeAlbum}
                       className="group flex items-center gap-1.5 text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
                     >
                       <span className="bg-white/40 dark:bg-slate-800/50 backdrop-blur-md p-1.5 rounded-lg border border-white/50 dark:border-white/10 shadow-sm group-hover:shadow-md transition-all">
@@ -146,7 +147,7 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
                       </span>
                       返回画廊
                     </button>
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                    <CopyGalleryLink href={galleryHref({...galleryRoot(viewMode),album:currentAlbum})} label="复制相册链接"/>
                     <span className="date-time text-xs text-slate-400 dark:text-slate-500 uppercase">{currentAlbum.date}</span>
                   </div>
                   <h1 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white tracking-wider mb-2">{currentAlbum.title}</h1>
@@ -158,8 +159,8 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
                 </div>
               </div>
 
-              <GalleryViewControls mode={viewMode} onChange={setViewMode}/>
-              <GalleryPhotoView key={currentAlbum.id} photos={currentAlbum.photos} mode={viewMode}/>
+              <GalleryViewControls mode={viewMode} onChange={changeMode}/>
+              <GalleryPhotoView key={currentAlbum.id} photos={currentAlbum.photos} mode={viewMode} state={state} onSelect={select}/>
             </div>
           )}
 

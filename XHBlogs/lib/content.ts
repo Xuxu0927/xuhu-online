@@ -1,4 +1,5 @@
 import {readJsonSnapshot} from './file-snapshot';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import defaults from '../data/default-site.json';
@@ -39,4 +40,13 @@ export function readCollection<T>(name:'albums'|'friends'|'projects'|'series'):T
   if(!Array.isArray(data)) throw new Error('Invalid collection');
   return data as T[];
 }
-export function siteData(){return {config:readPublicConfig()};}
+// Only the browser payload is projected. Editors still read complete tracks from the CMS.
+export function siteData(){
+  const config=readPublicConfig();
+  const uploadedMusic=(Array.isArray(config.uploadedMusic)?config.uploadedMusic:[]).filter(Boolean)
+    .map(({id,title,artist,cover,url,lyric})=>({
+      id,title,artist,cover,url,
+      lyricVersion:typeof lyric==='string'&&lyric?createHash('sha256').update(lyric).digest('hex').slice(0,16):'',
+    }));
+  return {config:{...config,uploadedMusic}};
+}

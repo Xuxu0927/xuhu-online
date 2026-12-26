@@ -6,6 +6,41 @@ ROOT=Path('/opt/xhblogs')
 PREFIXES=('XHBlogs/','my-blog-manager/cms_core/','legacy/seed/','deploy/','scripts/','tests/backend/')
 EXACT={'.dockerignore','my-blog-manager/requirements.txt','my-blog-manager/requirements-dev.txt'}
 
+def warm_reading(root):
+    """Prime at most four expensive chapters in order, with no external network."""
+    from http.client import HTTPConnection
+    from urllib.parse import quote
+    import re
+    content=root/'runtime/content'
+    if not (content/'series.json').is_file():return
+    try:
+        records=json.loads((content/'series.json').read_text())
+        candidates=[]
+        for series in records:
+            owner=series['id']
+            if not re.fullmatch(r'[\w-]{1,120}',owner):continue
+            for slug in series.get('articleIds',[]):
+                if not re.fullmatch(r'[\w-]{1,120}',slug):continue
+                file=content/'chapters'/(slug+'.md')
+                if file.is_symlink() or not file.is_file():continue
+                size=file.stat().st_size
+                if size>=6000:candidates.append((size,quote(owner),quote(slug)))
+        warmed=0
+        for _,owner,slug in sorted(candidates,reverse=True)[:4]:
+            client=HTTPConnection('127.0.0.1',18080,timeout=8)
+            try:
+                client.request('GET','/series/'+owner+'/'+slug,headers={'Host':'xuhu.online'})
+                response=client.getresponse()
+                if response.status==200:
+                    while response.read(65536):pass
+                    warmed+=1
+            finally:client.close()
+            time.sleep(.4)
+        print('Pre-rendered reading pages',warmed,flush=True)
+    except Exception as exc:
+        # Promotion has completed. A missing page or cold render must not cause redeployment.
+        print('Optional pre-render skipped',type(exc).__name__,flush=True)
+
 def worker(archive,artifact=None):
     import fcntl
     status=archive.with_suffix('.status.json')
@@ -38,6 +73,7 @@ def worker(archive,artifact=None):
                 module.deploy(ROOT,run=artifact_runner(ROOT,module,directory))
             else:subprocess.run(['nice','-n','10','ionice','-c','2','-n','7','python3','-u',str(ROOT/'deploy/deploy.py')],cwd=ROOT,env={**os.environ,'PIP_INDEX_URL':os.environ.get('PIP_INDEX_URL','https://pypi.org/simple')},check=True)
             release=json.loads((ROOT/'deploy/.release-state.json').read_text())
+            warm_reading(ROOT)
             status.write_text(json.dumps({'success':True,'release':release['release'],'sourceBackup':str(backup)}))
     except Exception as error:
         print('DEPLOY_FAILED',error,flush=True)

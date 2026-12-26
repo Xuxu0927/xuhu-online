@@ -1,81 +1,20 @@
-import { NextRequest, NextResponse } from 'next/server'
-import {createMusicCache} from '@/lib/music-cache'
+import {NextRequest,NextResponse} from 'next/server';
+import {musicCache,cloudLyrics} from './cloud';
 
-const NET_EASE_HEADERS = {
-  'User-Agent':
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
-  Referer: 'https://music.163.com/',
-}
-
-type SongResult = {
-  id: string
-  name?: string
-  artist?: string
-  author?: string
-  cover?: string
-  pic?: string
-  url?: string
-  lrc?: string
-  error?: string
-}
-
-const musicCache=createMusicCache<SongResult>(async(songId)=>{
-      try {
-        const [detailRes, lrcRes] = await Promise.all([
-          fetch(
-            `https://music.163.com/api/song/detail/?id=${songId}&ids=[${songId}]`,
-            { headers: NET_EASE_HEADERS, signal: AbortSignal.timeout(6000) },
-          ),
-          fetch(
-            `https://music.163.com/api/song/lyric?id=${songId}&lv=-1&kv=-1&tv=-1`,
-            { headers: NET_EASE_HEADERS, signal: AbortSignal.timeout(6000) },
-          ).catch(() => null),
-        ])
-
-        if (!detailRes.ok) return {id:songId,error:'unavailable'}
-        const detail = await detailRes.json()
-        const song = detail.songs?.[0]
-
-        if (!song) {
-          return { id: songId, error: 'not_found' }
-        }
-
-        let lrcText = ''
-        if (lrcRes && lrcRes.ok) {
-          try {
-            const lrcData = await lrcRes.json()
-            lrcText = lrcData.lrc?.lyric || ''
-          } catch {
-            /* 歌词可选，失败不影响主流程 */
-          }
-        }
-
-        const artistName = song.artists?.[0]?.name || '未知歌手'
-
-        return {
-          id: songId,
-          name: song.name,
-          artist: artistName,
-          author: artistName,
-          cover: song.album?.picUrl || '',
-          pic: song.album?.picUrl || '',
-          url: `https://music.163.com/song/media/outer/url?id=${songId}.mp3`,
-          lrc: lrcText,
-        }
-      } catch {
-        
-        return { id: songId, error: 'unavailable' }
-      }
-
-},{isError:value=>Boolean(value.error)});
-
-export async function GET(request: NextRequest) {
- const ids=request.nextUrl.searchParams.get('ids');
+export async function GET(request:NextRequest){
+ const params=request.nextUrl.searchParams;
+ const ids=params.get('ids');
  if(!ids)return NextResponse.json({error:'Missing ids parameter'},{status:400});
  const songIds=ids.split(',').map(id=>id.trim()).filter(Boolean);
  if(!songIds.length||songIds.length>20||songIds.some(id=>!/^\d{1,20}$/.test(id)))return NextResponse.json({error:'Invalid song ids'},{status:400});
- const results=await Promise.all(songIds.map(id=>musicCache.get(id).catch(()=>({id,error:'unavailable'}))));
- const failed=results.some(song=>'error' in song);
+ const metadataOnly=params.get('metadata')==='1';
+ const results=await Promise.all(songIds.map(async id=>{
+   const song=await musicCache.get(id).catch(()=>({id,error:'unavailable'}));
+   // Keep the combined response for older clients while the player loads just metadata.
+   if(metadataOnly||song.error)return song;
+   return {...song,lrc:await cloudLyrics.get(id).catch(()=>'')};
+ }));
+ const failed=results.some(song=>song.error);
  return NextResponse.json(results,{headers:{'Cache-Control':failed?'no-store':'public, max-age=60, s-maxage=300'}});
 }
 

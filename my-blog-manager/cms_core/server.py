@@ -246,9 +246,20 @@ def create_app(content_root: Path | None=None, secrets_root: Path | None=None, a
         return {'success':True}
 
     @app.get('/api/drafts')
-    def drafts(type: str='post',seriesId: str='',user=Depends(require_admin)):
+    def drafts(type: str='post',seriesId: str='',summary: bool=False,user=Depends(require_admin)):
         kinds=['chapter'] if type=='chapter' else ['post','about']
-        return {'success':True,'data':[data for p in sorted((root/'drafts').glob('*.json')) if (data:=read_json(p)).get('type','post') in kinds and (type!='chapter' or not seriesId or data.get('seriesId')==seriesId)]}
+        rows=[]
+        with lock(root):
+            for path in sorted((root/'drafts').glob('*.json')):
+                row=read_json(path)
+                if row.get('type','post') not in kinds:continue
+                if type=='chapter' and seriesId and row.get('seriesId')!=seriesId:continue
+                if summary:
+                    row.pop('content',None)
+                    row['hasDraft']=True
+                    row['version']=editor_version(row['id'],row.get('type','post'))
+                rows.append(row)
+        return {'success':True,'data':rows}
 
     def draft_path(identifier: str,kind: str):
         if kind not in ['post','about','chapter']:raise ValueError('Invalid draft type')
@@ -258,34 +269,64 @@ def create_app(content_root: Path | None=None, secrets_root: Path | None=None, a
         if not path.exists() and legacy.exists() and read_json(legacy).get('type','post')==kind:return legacy
         return path
 
+    def editor_version(identifier,kind):
+        # Read the two files under the same write lock used for saving and publishing.
+        files=(article_path(identifier,kind),draft_path(identifier,kind))
+        stamps=[hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else '-' for p in files]
+        if stamps==['-','-']:return 'new'
+        return hashlib.sha256(':'.join(stamps).encode()).hexdigest()
+
+    def listed(row,summary):
+        if summary:
+            # Imported Markdown may have no tags or a null YAML field.
+            if not isinstance(row.get('tags'),list):
+                row['tags']=[row['tags']] if isinstance(row.get('tags'),str) and row['tags'].strip() else []
+            row.pop('content',None)
+            row['hasDraft']=draft_path(row['id'],row['type']).is_file()
+        return row
+
     @app.post('/api/drafts')
     def save_draft(payload: ArticleInput|ChapterInput,user=Depends(require_admin)):
         with lock(root):
             check_article_owner(payload)
             if payload.type=='chapter':check_chapter(payload)
-            write_json(draft_path(payload.id,payload.type),payload.model_dump())
-        return {'success':True,'id':payload.id}
+            if payload.expectedVersion is not None and payload.expectedVersion!=editor_version(payload.id,payload.type):
+                raise HTTPException(409,'草稿或发布稿已在其他窗口更新，请另存副本后查看最新版本。')
+            write_json(draft_path(payload.id,payload.type),payload.model_dump(exclude_none=True))
+            return {'success':True,'id':payload.id,'version':editor_version(payload.id,payload.type)}
 
     @app.get('/api/drafts/{identifier}')
-    def get_draft(identifier: str,type: str='post',user=Depends(require_admin)):
+    def get_draft(identifier: str,type: str='post',editor: bool=False,user=Depends(require_admin)):
+        if editor:
+            with lock(root):
+                try: path=draft_path(identifier,type)
+                except ValueError:raise HTTPException(422,'Invalid ID') from None
+                published=article_path(identifier,type)
+                draft=read_json(path)
+                live=document(published,type) if published.is_file() else None
+                if not draft and not live:raise HTTPException(404,'稿件已删除或移至其他栏目，请刷新列表。')
+                return {'success':True,'data':draft or live,'hasDraft':bool(draft),
+                        'published':live if draft else None,'version':editor_version(identifier,type)}
         try: data=read_json(draft_path(identifier,type))
         except ValueError: raise HTTPException(422,'Invalid ID') from None
         if data is None: raise HTTPException(404,'Draft not found')
         return {'success':True,'data':data}
 
     @app.delete('/api/drafts/{identifier}')
-    def delete_draft(identifier: str,type: str='post',user=Depends(require_admin)):
+    def delete_draft(identifier: str,type: str='post',expectedVersion: str|None=None,user=Depends(require_admin)):
         try: path=draft_path(identifier,type)
         except ValueError: raise HTTPException(422,'Invalid ID') from None
         with lock(root):
+            if expectedVersion is not None and expectedVersion!=editor_version(identifier,type):
+                raise HTTPException(409,'草稿已更新，请刷新后确认再删除。')
             if path.exists(): recycle(root,path)
         return {'success':True}
 
     @app.get('/api/articles')
-    def articles(user=Depends(require_admin)):
+    def articles(summary: bool=False,user=Depends(require_admin)):
         data=[]
-        for folder,kind in [('posts','post')]: data.extend(document(p,kind) for p in (root/folder).glob('*.md'))
-        if (root/'about.md').exists(): data.append(document(root/'about.md','about'))
+        for folder,kind in [('posts','post')]: data.extend(listed(document(p,kind),summary) for p in (root/folder).glob('*.md'))
+        if (root/'about.md').exists(): data.append(listed(document(root/'about.md','about'),summary))
         return {'success':True,'data':data}
 
     def article_path(identifier,kind):
@@ -314,8 +355,8 @@ def create_app(content_root: Path | None=None, secrets_root: Path | None=None, a
         except (ValueError,ValidationError):raise HTTPException(422,'Invalid article or draft data') from None
 
     @app.get('/api/chapters')
-    def chapters(seriesId: str='',user=Depends(require_admin)):
-        values=[document(p,'chapter') for p in sorted((root/'chapters').glob('*.md'))]
+    def chapters(seriesId: str='',summary: bool=False,user=Depends(require_admin)):
+        values=[listed(document(p,'chapter'),summary) for p in sorted((root/'chapters').glob('*.md'))]
         return {'success':True,'data':[item for item in values if not seriesId or item.get('seriesId')==seriesId]}
 
     @app.get('/api/chapters/{identifier}')
@@ -383,9 +424,9 @@ def create_app(content_root: Path | None=None, secrets_root: Path | None=None, a
             if value.type=='chapter':check_chapter(value)
             target=draft_path(value.id,value.type)
             if target.exists():raise HTTPException(409,'已有同名草稿，请先处理以免覆盖')
-            try:revisions.restore_draft(media,token,value.model_dump(),target)
+            try:revisions.restore_draft(media,token,value.model_dump(exclude_none=True),target)
             except ValueError as e:raise HTTPException(409,str(e)) from None
-            return {'success':True,'data':value.model_dump()}
+            return {'success':True,'data':value.model_dump(exclude_none=True)}
 
     @app.post('/api/operations')
     def operations(payload: OperationBatch,user=Depends(require_admin)):
@@ -399,7 +440,10 @@ def create_app(content_root: Path | None=None, secrets_root: Path | None=None, a
                     check_article_owner(data)
                     groups=check_chapter(data) if data.type=='chapter' else None
                     if operation.operationId not in completed:
-                        value=data.model_dump()
+                        if operation.expectedVersion is not None and operation.expectedVersion!=editor_version(data.id,data.type):
+                            results.append({'operationId':operation.operationId,'success':False,'conflict':True,'message':'其他窗口已更新稿件，请先另存副本。'})
+                            continue
+                        value=data.model_dump(exclude_none=True)
                         if not value['date']: value['date']=datetime.now(timezone.utc).isoformat()
                         if groups is not None:
                             for item in groups:
@@ -418,7 +462,7 @@ def create_app(content_root: Path | None=None, secrets_root: Path | None=None, a
                                 raise
                         completed[operation.operationId]=data.id; write_json(root/'.operations.json',completed)
                         current_draft=draft_path(data.id,data.type)
-                        if current_draft.exists() and read_json(current_draft)==data.model_dump():recycle(root,current_draft)
+                        if current_draft.exists() and (operation.expectedVersion is not None or read_json(current_draft)==data.model_dump(exclude_none=True)):recycle(root,current_draft)
                     results.append({'operationId':operation.operationId,'success':True,'id':data.id,'type':data.type,'seriesId':getattr(data,'seriesId',None)})
                 except (ValueError,ValidationError,HTTPException):
                     results.append({'operationId':operation.operationId,'success':False,'message':'Invalid content; operation was not published'})

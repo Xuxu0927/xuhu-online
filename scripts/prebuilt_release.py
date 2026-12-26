@@ -28,13 +28,15 @@ def install_prebuilt(root,archive):
             if path.is_absolute() or '..' in path.parts or not name.startswith('node_modules/'):raise ValueError('Invalid dependency check')
         destination.mkdir(parents=True,exist_ok=False);package.extractall(destination,filter='data')
     validation='''const fs=require('fs');const data=JSON.parse(fs.readFileSync('/check/artifact.json'));const missing=data.dependencies.filter(p=>!fs.existsSync('/app/'+p));const changed=Object.entries(data.packageVersions||{}).filter(([p,v])=>!fs.existsSync('/app/'+p)||JSON.parse(fs.readFileSync('/app/'+p)).version!==v).map(([p])=>p);console.log(JSON.stringify({checked:data.dependencies.length,missing,changed}));if(missing.length||changed.length)process.exit(1);'''
-    image='xhblogs-web:current'
-    def validate_runtime(value):subprocess.run(['docker','run','--rm','--network','none','--memory','128m','--cpus','.25','--entrypoint','node','-v',str(destination)+':/check:ro',value,'-e',validation],check=True)
+    # Prefer the dependency-only base. Building on the last app image would keep a
+    # new copy of every past .next and public directory in the layer chain.
+    image='xhblogs-web-runtime:'+metadata['packageLockHash'][:12]
+    def validate_runtime(value):subprocess.run(['docker','run','--rm','--pull=never','--network','none','--memory','128m','--cpus','.25','--entrypoint','node','-v',str(destination)+':/check:ro',value,'-e',validation],check=True)
     try:validate_runtime(image)
     except subprocess.CalledProcessError:
-        image='xhblogs-web-runtime:'+metadata['packageLockHash'][:12]
-        try:validate_runtime(image)
+        try:validate_runtime('xhblogs-web:current')
         except subprocess.CalledProcessError:raise ValueError('Linux runtime dependencies differ. Update the Linux runtime image before using local compiled output.') from None
+    else:
         (destination/'runtime-image.txt').write_text(image)
     return destination.relative_to(root).as_posix()
 

@@ -3,7 +3,7 @@ import {readSeries} from '@/lib/series';
 import ArticleSeriesNav from '@/components/reading/ArticleSeriesNav';
 import SiteImage from '@/components/SiteImage';
 import {notFound} from "next/navigation";
-import {renderMarkdown} from "@/lib/markdown";
+import {renderPublished} from '@/lib/published-render';
 import {contentPath} from "@/lib/content";
 import fs from 'fs';
 import matter from "@/lib/frontmatter";
@@ -32,41 +32,10 @@ async function getPostData(slug: string,seriesId?:string) {
   const {data,content:rawContent}=matter(fileContents);
   if(data.hidden===true)notFound();
   if(seriesId&&(data.seriesId!==seriesId||!readSeries().some(series=>series.id===seriesId&&series.articleIds.includes(slug))))notFound();
-  const lines=rawContent.trimStart().split('\n');
-  const first=lines[0].match(/^#\s+(.+?)\s*#*\s*$/);
-  let content=first&&first[1].replace(/\s/g,'')===String(data.title).replace(/\s/g,'')?lines.slice(1).join('\n'):rawContent;
-
-  // ==========================================
-  // 🌟 前台渲染清洗区：终极防吞换行补丁！
-  // ==========================================
-
-  // 1. 强行修复数字列表缺少空格导致无法渲染为列表的 Bug (1.百度 -> 1. 百度)
-  content = content.replace(/^(\s*\d+)\.([^ \n])/gm, '$1. $2');
-
-  // 2. 🌟 拯救被 Markdown 引擎吞噬的“连续空行”！
-  // 统一换行符，并清理纯空格的废弃空行
-  content = content.replace(/\r\n/g, '\n').replace(/^[ \t]+$/gm, '');
-
-  // 将代码块切开保护，只处理正文的连续空行！
-  const blocks = content.split(/(```[\s\S]*?```)/g);
-  content = blocks.map((block, index) => {
-    // 奇数索引是代码块，原样返回，绝对不碰！
-    if (index % 2 === 1) return block;
-
-    // 偶数索引是正文。把 3 个以上的连续 \n 替换为真实的 <br/> 标签。
-    // （3 个 \n 相当于中间空了 1 行真正的空白）
-    return block.replace(/\n{3,}/g, (match) => {
-      const brCount = match.length - 2;
-      return '\n\n' + '<br/>'.repeat(brCount) + '\n\n';
-    });
-  }).join('');
-
-  // ==========================================
-
-  const processedContent = await renderMarkdown(content);
+  const processedContent = await renderPublished(rawContent,data.title);
 
   return {
-    minutes:Math.max(1,Math.ceil(content.replace(/\s/g,"").length/400)),
+    minutes:Math.max(1,Math.ceil(rawContent.replace(/\s/g,"").length/400)),
     slug,
     contentHtml: processedContent.toString(),
     title: data.title,

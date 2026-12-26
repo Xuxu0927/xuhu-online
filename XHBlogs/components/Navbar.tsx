@@ -2,7 +2,7 @@
 import {useSiteData} from "@/components/SiteConfigProvider";
 
 import Link from 'next/link';
-import {Sun,Moon,Menu} from 'lucide-react';
+import {Sun,Moon,Menu,Search} from 'lucide-react';
 import {useTheme} from './ThemeProvider';
 import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
@@ -114,7 +114,11 @@ export default function Navbar({reading = false}:{reading?:boolean}) {
         </div>
       </header>
 
-      <div className="mobile-site-title md:hidden fixed top-3 left-4 z-50 flex items-center gap-2 rounded-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl px-2 py-1"><ThemeIconButton/><Link prefetch={false} href="/" className="text-sm font-bold">{siteConfig.navTitle || siteConfig.authorName}</Link></div>
+      <div className="mobile-site-title md:hidden fixed top-3 left-4 z-50 flex items-center gap-2 rounded-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl px-2 py-1">
+        <ThemeIconButton/>
+        <Link prefetch={false} href="/" className="text-sm font-bold truncate max-w-[44vw]">{siteConfig.navTitle || siteConfig.authorName}</Link>
+        {pathname!=='/'&&<button type="button" aria-label="搜索全站" aria-haspopup="dialog" onClick={()=>window.dispatchEvent(new Event('xh:search'))} className="grid h-9 w-9 place-items-center rounded-full hover:bg-slate-500/10"><Search size={18}/></button>}
+      </div>
       {/* 📱 手机端：可拖拽吸附的触发球 */}
       <div className="md:hidden">
         {reading ? <button

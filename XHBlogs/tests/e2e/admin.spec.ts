@@ -10,12 +10,12 @@ test('sign in, save draft, publish, and render content',async({page})=>{
  await page.getByLabel('标题',{exact:true}).fill('Browser verification');
  await page.getByLabel('Markdown 正文').fill('# Browser verification\n\n> Persisted quote\n\n```python\nprint(1)\n```');
  await page.getByRole('button',{name:'保存草稿',exact:true}).click();
- await expect(page.getByRole('status')).toContainText('草稿已保存');
+ await expect(page.getByRole('status').filter({hasText:'草稿已保存'})).toBeVisible();
  await page.reload();
  await page.getByRole('button',{name:'草稿箱',exact:true}).click();
  await page.getByLabel('展开 Browser verification',{exact:true}).click();
  await page.getByRole('button',{name:'编辑 Browser verification',exact:true}).click();
- await expect(page.getByLabel('Markdown 正文')).toContainText('Persisted quote');
+ await expect(page.getByLabel('Markdown 正文')).toHaveValue(/Persisted quote/);
  await page.getByRole('button',{name:'发布文章',exact:true}).click();
- await expect(page.getByRole('status')).toContainText('发布成功');
+ await expect(page.getByRole('status').filter({hasText:'发布成功'})).toBeVisible();
 });

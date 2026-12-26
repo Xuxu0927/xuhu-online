@@ -5,8 +5,15 @@ import './toc.css';
 
 type TocItem={level:number;text:string;id:string};
 export default function ClientTOC({slug}:{slug:string}){
- const [mobile,setMobile]=useState(false);
- useEffect(()=>{const mq=matchMedia("(max-width:1023px)");const change=()=>setMobile(mq.matches);change();mq.addEventListener("change",change);return()=>mq.removeEventListener("change",change)},[]);
+ const [drawer,setDrawer]=useState(false);
+ useEffect(()=>{
+  const mq=matchMedia('(max-width:1023px)'),root=document.documentElement;
+  const change=()=>setDrawer(mq.matches||root.hasAttribute('data-article-reading'));
+  const observer=new MutationObserver(change);
+  observer.observe(root,{attributes:true,attributeFilter:['data-article-reading']});
+  change();mq.addEventListener('change',change);
+  return()=>{observer.disconnect();mq.removeEventListener('change',change);};
+ },[]);
  const dialog=useRef<HTMLDialogElement>(null);
  const [items,setItems]=useState<TocItem[]>([]),[activeId,setActiveId]=useState('');
  useEffect(()=>{
@@ -30,12 +37,17 @@ export default function ClientTOC({slug}:{slug:string}){
   };
   const onScroll=()=>{
    let current=headings[0]?.id||'';
-   for(const heading of headings){if(heading.getBoundingClientRect().top<=150)current=heading.id;else break;}
+   let lo=0,hi=headings.length;
+   while(lo<hi){
+    const i=(lo+hi)>>1;
+    if(headings[i].getBoundingClientRect().top<=150){current=headings[i].id;lo=i+1;}
+    else hi=i;
+   }
    setActiveId(current);
   };
   update();onScroll();
   const observer=new MutationObserver(()=>{update();onScroll();});
-  observer.observe(content,{childList:true,subtree:true});
+  observer.observe(content,{childList:true});
   window.addEventListener('scroll',onScroll,{passive:true});
   return ()=>{observer.disconnect();window.removeEventListener('scroll',onScroll);};
  },[slug]);
@@ -45,13 +57,13 @@ export default function ClientTOC({slug}:{slug:string}){
   <nav aria-label="文章目录"><ol className="toc-list">{items.map(item=><li key={item.id} className="toc-entry" data-level={item.level}><a href={`#${encodeURIComponent(item.id)}`} aria-current={activeId===item.id?'location':undefined} className="toc-link" onClick={event=>{
    const target=document.getElementById(item.id);if(!target)return;
    event.preventDefault();dialog.current?.close();
-   history.replaceState(null,'',`#${encodeURIComponent(item.id)}`);
+   history.replaceState(history.state,'',`#${encodeURIComponent(item.id)}`);
    target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
    setActiveId(item.id);
   }}>{item.text}</a></li>)}</ol></nav>
  </aside>;
- if(!mobile)return toc;
+ if(!drawer)return toc;
  return createPortal(<>
- <button className="mobile-toc lg:hidden" onClick={()=>dialog.current?.showModal()} aria-label="打开文章目录">目录</button>
- <dialog className="reader-toc-dialog" ref={dialog} aria-label="章节目录" onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}><button className="float-right m-4" onClick={()=>dialog.current?.close()}>关闭</button>{toc}</dialog></>,document.body);
+ <button className="mobile-toc" onClick={()=>dialog.current?.showModal()} aria-label="打开文章目录">目录</button>
+ <dialog className="reader-toc-dialog" ref={dialog} aria-label="章节目录" onKeyDown={e=>{if(e.key==='Escape')e.stopPropagation()}} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}><button className="float-right m-4" onClick={()=>dialog.current?.close()}>关闭</button>{toc}</dialog></>,document.body);
 }

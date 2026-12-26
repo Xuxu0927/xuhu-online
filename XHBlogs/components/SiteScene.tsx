@@ -9,7 +9,6 @@ import FloatingPlayer from './music/FloatingPlayer';
 import ClickEffect from './background/ClickEffect';
 import GlobalToolbox from './GlobalToolbox';
 import SearchBar from './SearchBar';
-import SplashScreen from './SplashScreen';
 import MobileBackButton from './MobileBackButton';
 import PageComments from './PageComments';
 export default function SiteScene({children}:{children:ReactNode}){
@@ -21,7 +20,6 @@ export default function SiteScene({children}:{children:ReactNode}){
  </div>;
  if(pathname.startsWith('/admin'))return <main className="min-h-screen relative isolate">{background}{children}</main>;
  return <MusicProvider>
-  {pathname==='/'&&<SplashScreen/>}
   <div id="app-mount-root" className="min-h-screen relative" style={{
    '--desktop-body-size':config.desktopBodyPx+'px',
    '--desktop-equation-size':config.desktopEquationPx+'px',

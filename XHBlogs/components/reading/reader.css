@@ -263,4 +263,28 @@ html[data-article-reading] .reader-sidebar>div,html[data-article-reading] .reade
 
 body:has(#reading-tools) .mobile-toc{visibility:hidden}
 
-@media print{.mobile-toc,.reader-toc-dialog,.floating-music{display:none!important}}
+@media print{.mobile-toc,.reader-toc-dialog,.floating-music,.formula-index{display:none!important}}
+.copy-section {
+  display:inline-grid; place-items:center; vertical-align:middle; margin-inline-start:.24em;
+  width:32px; height:32px; color:var(--read-accent); border-radius:8px; cursor:pointer;
+}
+.copy-section::before {
+  content:""; width:17px; height:17px; background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-width='2'%3E%3Cpath d='M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.copy-section:is(:hover,:focus-visible){background:var(--read-wash)}
+@media(hover:hover){
+ #article-content :is(h1,h2,h3,h4,h5,h6):not(:hover,:focus-within) .copy-section{opacity:0}
+}
+#article-content [id^="reading-formula-"] {scroll-margin-top:110px}
+.formula-index {margin-top:16px; border-block-start:1px solid var(--read-line);font-size:15px;}
+.formula-index summary {cursor:pointer;color:var(--read-accent);font-weight:600;padding-top:12px;}
+.formula-index summary span {margin-left:.4em;font-variant-numeric:tabular-nums}
+.formula-index ol {max-height:50dvh;overflow:auto;overscroll-behavior:contain;margin-top:8px}
+.formula-index li {padding:14px 8px;border-top:1px solid var(--read-line)}
+.formula-index a {display:flex;justify-content:space-between;gap:8px;color:var(--read-accent)}
+.formula-index a strong {overflow-wrap:anywhere}
+.formula-index a span {white-space:nowrap}
+.formula-index p {margin:.35rem 0;color:var(--read-muted);line-height:1.6;overflow-wrap:anywhere}
+.formula-sample {overflow-x:auto;scrollbar-width:thin;}
+.formula-sample .katex-display {width:max-content;min-width:100%;margin:.65em 0}

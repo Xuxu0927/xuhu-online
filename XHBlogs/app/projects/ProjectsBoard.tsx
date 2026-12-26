@@ -31,7 +31,8 @@ export default function ProjectsBoard({projectsData}:{projectsData:Project[]}) {
 
       <PageHeader title={siteConfig.projectsTitle} search={<input type="search" aria-label="搜索项目" placeholder="搜索项目名称、描述或技术栈…" value={searchQuery} onChange={event=>setSearchQuery(event.target.value)}/>}/>
 
-      {(['mine','other'] as const).map(category=><section key={category} aria-labelledby={`projects-${category}`} className="mb-10">
+      {!filteredProjects.length&&<p role="status" className="py-6 text-slate-600 dark:text-slate-300">{searchQuery.trim()?'没有匹配的项目':'暂无项目'}</p>}
+      {(['mine','other'] as const).filter(category=>filteredProjects.some(project=>(project.category||'mine')===category)).map(category=><section key={category} aria-labelledby={`projects-${category}`} className="mb-10">
       <h2 id={`projects-${category}`} className="mb-5 text-xl md:text-2xl font-bold text-slate-900 dark:text-slate-100">{category==='mine'?'我的项目':'其他项目'}</h2>
       <PublicMasonry className="public-masonry-projects">
           {filteredProjects.filter(project=>(project.category||'mine')===category).map((project) => (
@@ -74,11 +75,6 @@ export default function ProjectsBoard({projectsData}:{projectsData:Project[]}) {
           ))}
 
 
-        {!filteredProjects.some(project=>(project.category||'mine')===category) && (
-          <p role="status" className="py-6 text-slate-500 w-full">
-            暂无项目
-          </p>
-        )}
       </PublicMasonry>
       </section>)}
 

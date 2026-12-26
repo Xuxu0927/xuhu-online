@@ -16,7 +16,7 @@ import ArticleContent from '../reading/ArticleContent';
 import RandomImageButton from './RandomImageButton';
 import './editor.css';
 
-type Props={content:string;onChange:(value:string)=>void;upload?:(file:File)=>Promise<string>;onUploadState?:(busy:boolean)=>void};
+type Props={title?:string;content:string;onChange:(value:string)=>void;upload?:(file:File)=>Promise<string>;onUploadState?:(busy:boolean)=>void};
 type Formula={latex:string;block:boolean;pos?:number};
 const SubscriptMarkdown=Subscript.extend({renderMarkdown:(node,helpers)=>`<sub>${helpers.renderChildren(node.content||[])}</sub>`});
 const SuperscriptMarkdown=Superscript.extend({renderMarkdown:(node,helpers)=>`<sup>${helpers.renderChildren(node.content||[])}</sup>`});
@@ -61,7 +61,7 @@ function RichEditor({content,onChange,upload,onUploadState,registerUpload}:Props
  {formula&&<FormulaDialog value={formula} onClose={()=>setFormula(null)} onApply={value=>{const chain=editor.chain().focus();if(value.pos!==undefined){if(value.block)chain.updateBlockMath({latex:value.latex,pos:value.pos}).run();else chain.updateInlineMath({latex:value.latex,pos:value.pos}).run();}else if(value.block)chain.insertBlockMath({latex:value.latex}).run();else chain.insertInlineMath({latex:value.latex}).run();setFormula(null);}}/>}
  </div>;
 }
-export default function MarkdownEditor({content,onChange,upload,onUploadState}:Props){
+export default function MarkdownEditor({title='',content,onChange,upload,onUploadState}:Props){
  const [mode,setMode]=useState<'markdown'|'rich'|'preview'>('markdown'),[split,setSplit]=useState(true),[html,setHtml]=useState(''),[previewError,setPreviewError]=useState(''),[formula,setFormula]=useState<Formula|null>(null);
  const current=useRef(content),change=useRef(onChange);current.current=content;change.current=onChange;
  const richUpload=useRef<((files:File[])=>Promise<void>)|null>(null);
@@ -70,9 +70,9 @@ export default function MarkdownEditor({content,onChange,upload,onUploadState}:P
  const input=useRef<HTMLTextAreaElement>(null),selection=useRef({start:0,end:0});
  useEffect(()=>{
   let cancelled=false;
-  const timer=setTimeout(()=>{import('@/lib/markdown').then(module=>module.renderMarkdown(content)).then(value=>{if(!cancelled){setHtml(value);setPreviewError('');}}).catch(()=>{if(!cancelled)setPreviewError('预览生成失败，请稍后重试。');});},250);
+  const timer=setTimeout(()=>{Promise.all([import('@/lib/markdown'),import('@/lib/prepare-markdown')]).then(([renderer,source])=>renderer.renderMarkdown(source.prepareMarkdown(content,title))).then(value=>{if(!cancelled){setHtml(value);setPreviewError('');}}).catch(()=>{if(!cancelled)setPreviewError('预览生成失败，请稍后重试。');});},250);
   return ()=>{cancelled=true;clearTimeout(timer);};
- },[content]);
+ },[content,title]);
  function insert(before:string,after='',placeholder='',replaceSelection=false){
   const start=input.current?.selectionStart??selection.current.start,end=input.current?.selectionEnd??selection.current.end;
   const selected=replaceSelection?placeholder:content.slice(start,end)||placeholder;

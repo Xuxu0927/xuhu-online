@@ -10,14 +10,13 @@ import { useMusic } from '../../components/music/MusicProvider';
 import Comments from '../../components/Comments';
 import {useSiteConfig} from '@/components/SiteConfigProvider';
 import {commentsAllowed} from '@/lib/comment-policy';
-import {parseLyrics,activeLyricIndex as findActiveLyric} from '@/lib/lyrics';
-
 export default function MusicClient() {
   const siteConfig=useSiteConfig();
   const {
     playlist, currentSong, isPlaying, progress, currentTime, duration, currentLyric,
     isLoading, togglePlay, nextSong, prevSong, handleSeek,
-    playSong,
+    playSong, currentIndex, lyrics:parsedLyrics=[], lyricIndex:activeLyricIndex=-1,
+    listError, retryList, playbackError, lyricError, retryLyrics,
     playMode, togglePlayMode,
     volume, setVolume, isMuted, toggleMute
   } = useMusic();
@@ -27,33 +26,6 @@ export default function MusicClient() {
   const [activeTab, setActiveTab] = useState<'lyrics' | 'playlist'>('lyrics');
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-
-  const [parsedLyrics, setParsedLyrics] = useState<any[]>([]);
-
-  useEffect(() => {
-    if (!currentSong) {
-      setParsedLyrics([]);
-      return;
-    }
-
-    const rawLrc = currentSong.lrc || currentSong.lyric || (typeof currentSong.lyrics === 'string' ? currentSong.lyrics : '');
-
-    if (Array.isArray(currentSong.lyrics) && currentSong.lyrics.length > 0) {
-      setParsedLyrics(currentSong.lyrics);
-      return;
-    }
-
-    if (!rawLrc || typeof rawLrc !== 'string') {
-      setParsedLyrics([]);
-      return;
-    }
-
-    setParsedLyrics(parseLyrics(rawLrc));
-  }, [currentSong?.id, currentSong?.lyric, currentSong?.lrc, currentSong?.lyrics]);
-
-  const activeLyricIndex = useMemo(() => {
-    return findActiveLyric(parsedLyrics,currentTime);
-  }, [currentTime, parsedLyrics]);
 
   useEffect(() => {
     if (activeLyricRef.current && lyricContainerRef.current && activeTab === 'lyrics') {
@@ -80,33 +52,56 @@ export default function MusicClient() {
     }
   };
 
-  const handlePlaySong = (index: number) => {
-    if (typeof playSong === 'function') playSong(index);
-
-  };
-
-  const filteredPlaylist = useMemo(() => {
-    if (!searchQuery.trim()) return playlist;
-    const lowerQuery = searchQuery.toLowerCase();
-    return playlist.filter((song: any) =>
-      (song.title || song.name || '').toLowerCase().includes(lowerQuery) ||
-      (song.artist || song.author || '').toLowerCase().includes(lowerQuery)
-    );
-  }, [playlist, searchQuery]);
+  // Only refresh the long panels on a new lyric line, selection or filter change.
+  const lyricRows = useMemo(() => activeTab==='lyrics' ? parsedLyrics.map((line, index) => {
+                                const isActive = index === activeLyricIndex;
+                                return (
+                                  <div key={index} ref={isActive ? activeLyricRef : null}
+                                    className={`transition-all duration-700 cursor-pointer px-2 md:px-4 rounded-2xl ${isActive ? 'opacity-100 scale-105 py-2 md:py-3 bg-white/10' : 'opacity-65 hover:opacity-90'}`}
+                                    onClick={() => line.time>=0 && duration > 0 && handleSeek({ target: { value: String((line.time / duration) * 100) } } as any)}
+                                  >
+                                    <p className={`font-bold tracking-tight leading-relaxed transition-all duration-700 ${isActive ? 'text-lg md:text-2xl text-indigo-600 dark:text-indigo-400' : 'text-sm md:text-lg text-slate-700 dark:text-slate-300'}`} style={isActive ? { textShadow: '0 0 20px rgba(99,102,241,0.15)' } : {}}>{line.text}</p>
+                                  </div>
+                                );
+                              }) : null,
+    [activeTab,parsedLyrics,activeLyricIndex,duration,handleSeek]);
+  const songRows = useMemo(() => {
+    if(activeTab!=='playlist')return null;
+    const query=searchQuery.trim().toLowerCase();
+    return playlist.map((song,originalIndex) => {
+                          if(query && !(song.title+' '+song.artist).toLowerCase().includes(query))return null;
+                          const isPlayingThis = (originalIndex === currentIndex);
+                          return (
+                            <motion.button type="button" layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} key={song.id+"-"+originalIndex} onClick={() => playSong(originalIndex)} className={`group w-full text-left flex items-center justify-between p-3 md:p-4 rounded-xl md:rounded-2xl cursor-pointer transition-all border ${isPlayingThis ? 'bg-white/60 dark:bg-slate-700/80 shadow-md border-indigo-500/30' : 'border-transparent hover:bg-white/30 dark:hover:bg-slate-700/40'}`}>
+                              <div className="flex items-center gap-3 md:gap-4 w-[85%]">
+                                <div className="relative w-10 h-10 md:w-12 md:h-12 shrink-0 rounded-lg md:rounded-xl overflow-hidden shadow-sm">
+                                  <img loading="lazy" decoding="async" src={song.cover} alt="" className="w-full h-full object-cover" />
+                                  {isPlayingThis && isPlaying && <div className="absolute inset-0 bg-black/40 flex items-center justify-center backdrop-blur-[1px]"><div className="flex gap-[3px] items-end h-2 md:h-3"><span className="w-0.5 bg-white rounded-full animate-[bounce_1s_infinite_0ms]" /><span className="w-0.5 bg-white rounded-full animate-[bounce_1s_infinite_200ms]" /><span className="w-0.5 bg-white rounded-full animate-[bounce_1s_infinite_400ms]" /></div></div>}
+                                </div>
+                                <div className="flex flex-col truncate"><span className={`text-sm md:text-[15px] font-semibold truncate ${isPlayingThis ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-800 dark:text-slate-200'}`}>{song.title}</span><span className="text-[10px] md:text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">{song.artist}</span></div>
+                              </div>
+                            </motion.button>
+                          );
+                        });
+  },[activeTab,searchQuery,playlist,currentIndex,isPlaying,playSong]);
 
   if (isLoading || !currentSong) {
     return (
       <div className="min-h-screen relative pb-32 flex flex-col">
         <Navbar />
-        <div className="flex-1 flex flex-col items-center justify-center animate-pulse gap-4">
-          <Disc3 size={48} className="text-indigo-500 animate-spin" />
-          <span className="font-semibold text-slate-500 tracking-normal text-sm">正在加载音乐…</span>
+        <div className="page-shell music-typography">
+          <PageHeader title={siteConfig.musicTitle}/>
+          <div role="status" className="min-h-72 flex flex-col items-center justify-center gap-4">
+            <Disc3 size={44} className={isLoading?'motion-safe:animate-spin':''}/>
+            <span>{isLoading?'正在加载音乐…':listError?'暂时无法加载歌单':'暂无可播放音乐'}</span>
+            {!isLoading&&listError&&<button className="rounded-full bg-indigo-600 text-white px-5 py-2" onClick={retryList}>重新加载</button>}
+          </div>
         </div>
       </div>
     );
   }
 
-  const songCover = currentSong.cover || currentSong.pic || "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=1000&auto=format&fit=crop";
+  const songCover=currentSong.cover;
 
   return (
     <div className="min-h-screen relative pb-10 flex flex-col">
@@ -138,14 +133,15 @@ export default function MusicClient() {
                    </motion.div>
                 </div>
                 <div className="w-full text-center px-2 md:px-4 mb-2 md:mb-6">
-                  <h2 className="text-lg md:text-xl lg:text-2xl font-semibold text-slate-900 dark:text-white truncate drop-shadow-sm tracking-tight">{currentSong.title || currentSong.name}</h2>
-                  <h2 className="text-xs md:text-sm font-bold text-slate-500 dark:text-slate-400 truncate mt-1 md:mt-2 tracking-normal">{currentSong.artist || currentSong.author}</h2>
+                  <h2 className="text-lg md:text-xl lg:text-2xl font-semibold text-slate-900 dark:text-white truncate drop-shadow-sm tracking-tight">{currentSong.title}</h2>
+                  <h2 className="text-xs md:text-sm font-bold text-slate-500 dark:text-slate-400 truncate mt-1 md:mt-2 tracking-normal">{currentSong.artist}</h2>
                 </div>
               </div>
 
               <div className="w-full mt-auto relative z-20">
+                {playbackError&&<div role="status" className="text-sm text-center mb-2">音频暂时无法播放，<button onClick={togglePlay} className="underline">重试</button></div>}
                 <div className="w-full flex flex-col gap-1.5 mb-6 md:mb-8 px-1 md:px-3">
-                  <input type="range" min="0" max="100" value={progress || 0} onChange={handleSeek} className="w-full h-1 md:h-1.5 rounded-full appearance-none cursor-pointer" style={{ background: `linear-gradient(to right, #4f46e5 ${progress}%, rgba(0, 0, 0, 0.15) 0)` }} />
+                  <input aria-label="播放进度" type="range" min="0" max="100" value={progress || 0} onChange={handleSeek} className="w-full h-1 md:h-1.5 rounded-full appearance-none cursor-pointer" style={{ background: `linear-gradient(to right, #4f46e5 ${progress}%, rgba(0, 0, 0, 0.15) 0)` }} />
                   <div className="flex justify-between text-[10px] md:text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
                 </div>
                 <div className="w-full flex items-center justify-between px-1 md:px-2 lg:px-4">
@@ -185,23 +181,11 @@ export default function MusicClient() {
                     <div className="absolute bottom-0 left-0 right-0 h-32 md:h-40 bg-gradient-to-t from-white/40 dark:from-slate-800/60 to-transparent z-10 pointer-events-none" />
                     <div ref={lyricContainerRef} className="h-full overflow-y-auto no-scrollbar scroll-smooth relative px-4 md:px-6 lyric-mask-container">
                         <div className="py-[30vh] md:py-[35vh] flex flex-col gap-4 md:gap-6 text-center lg:px-10">
-                            {parsedLyrics.length > 0 ? (
-                              parsedLyrics.map((line: any, index: number) => {
-                                const isActive = index === activeLyricIndex;
-                                return (
-                                  <div key={index} ref={isActive ? activeLyricRef : null}
-                                    className={`transition-all duration-700 cursor-pointer px-2 md:px-4 rounded-2xl ${isActive ? 'opacity-100 scale-105 py-2 md:py-3 bg-white/10' : 'opacity-20 hover:opacity-40'}`}
-                                    onClick={() => duration > 0 && handleSeek({ target: { value: String((line.time / duration) * 100) } } as any)}
-                                  >
-                                    <p className={`font-bold tracking-tight leading-relaxed transition-all duration-700 ${isActive ? 'text-lg md:text-2xl text-indigo-600 dark:text-indigo-400' : 'text-sm md:text-lg text-slate-700 dark:text-slate-300'}`} style={isActive ? { textShadow: '0 0 20px rgba(99,102,241,0.15)' } : {}}>{line.text}</p>
-                                  </div>
-                                );
-                              })
-                            ) : (
+                            {parsedLyrics.length > 0 ? lyricRows : (
                               <div className="h-full flex items-center justify-center">
                                  <div className="flex flex-col items-center gap-3 md:gap-4">
-                                    <Disc3 className="animate-spin text-indigo-500/40" size={32} />
-                                    <p className="text-base md:text-xl font-bold text-indigo-500 animate-pulse">{currentLyric || "暂无歌词"}</p>
+                                    {lyricError&&<button className="underline" onClick={retryLyrics}>重新加载歌词</button>}
+                                    <p className="text-base md:text-xl font-bold text-indigo-500">{currentLyric || "暂无歌词"}</p>
                                  </div>
                               </div>
                             )}
@@ -211,23 +195,11 @@ export default function MusicClient() {
                 )}
                 {activeTab === 'playlist' && (
                   <div className="absolute inset-0 px-4 md:px-8 pb-4 md:pb-8 pt-2 md:pt-4 animate-in fade-in duration-300 flex flex-col">
+                    <input type="search" aria-label="搜索歌单" placeholder="搜索歌曲或歌手" value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} className="rounded-xl px-4 py-2 mb-2 bg-white/45 dark:bg-slate-900/40"/>
+                    {songRows&&!songRows.some(Boolean)&&<p className="text-sm text-center py-5">没有匹配的歌曲</p>}
                     <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 flex flex-col gap-2 md:gap-2.5">
                       <AnimatePresence mode='popLayout'>
-                        {filteredPlaylist.map((song: any) => {
-                          const originalIndex = playlist.findIndex((s: any) => s.id === song.id);
-                          const isPlayingThis = (song.id === currentSong.id);
-                          return (
-                            <motion.div layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} key={song.id} onClick={() => handlePlaySong(originalIndex)} className={`group flex items-center justify-between p-3 md:p-4 rounded-xl md:rounded-2xl cursor-pointer transition-all border ${isPlayingThis ? 'bg-white/60 dark:bg-slate-700/80 shadow-md border-indigo-500/30' : 'border-transparent hover:bg-white/30 dark:hover:bg-slate-700/40'}`}>
-                              <div className="flex items-center gap-3 md:gap-4 w-[85%]">
-                                <div className="relative w-10 h-10 md:w-12 md:h-12 shrink-0 rounded-lg md:rounded-xl overflow-hidden shadow-sm">
-                                  <img src={song.cover || song.pic} alt="cover" className="w-full h-full object-cover" />
-                                  {isPlayingThis && isPlaying && <div className="absolute inset-0 bg-black/40 flex items-center justify-center backdrop-blur-[1px]"><div className="flex gap-[3px] items-end h-2 md:h-3"><span className="w-0.5 bg-white rounded-full animate-[bounce_1s_infinite_0ms]" /><span className="w-0.5 bg-white rounded-full animate-[bounce_1s_infinite_200ms]" /><span className="w-0.5 bg-white rounded-full animate-[bounce_1s_infinite_400ms]" /></div></div>}
-                                </div>
-                                <div className="flex flex-col truncate"><span className={`text-sm md:text-[15px] font-semibold truncate ${isPlayingThis ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-800 dark:text-slate-200'}`}>{song.title || song.name}</span><span className="text-[10px] md:text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">{song.artist || song.author}</span></div>
-                              </div>
-                            </motion.div>
-                          );
-                        })}
+                        {songRows}
                       </AnimatePresence>
                     </div>
                   </div>

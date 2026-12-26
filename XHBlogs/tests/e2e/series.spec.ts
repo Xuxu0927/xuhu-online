@@ -15,9 +15,9 @@ test('independently create, import, publish and order series chapters',async({pa
   await expect(page.getByRole('checkbox',{name:/收录文章/})).toHaveCount(0);
   await page.getByRole('button',{name:'新建章节',exact:true}).last().click();
   await page.getByLabel('标题',{exact:true}).fill(chapterTitle);await page.getByLabel('Markdown 正文',{exact:true}).fill('# 第一节\n\n独立正文 $x_1^2$');
-  await page.getByRole('button',{name:'保存草稿',exact:true}).click();await expect(page.getByRole('status')).toContainText('草稿已保存');
+  await page.getByRole('button',{name:'保存草稿',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'草稿已保存'})).toBeVisible();
   let drafts=(await (await page.request.get('/api/cms/drafts')).json()).data;expect(drafts.some((x:{title:string})=>x.title===chapterTitle)).toBe(false);
-  await page.getByRole('button',{name:'发布章节',exact:true}).click();await expect(page.getByRole('status')).toContainText('发布成功');
+  await page.getByRole('button',{name:'发布章节',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'发布成功'})).toBeVisible();
   const group=(await (await page.request.get('/api/cms/collections/series')).json()).data.find((x:{title:string})=>x.title===title);groupId=group.id;
   await expect(page.getByRole('button',{name:'导入章节 MD',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'导入章节 MD',exact:true}).click();
@@ -25,12 +25,12 @@ test('independently create, import, publish and order series chapters',async({pa
    {name:'02.md',mimeType:'text/markdown',buffer:Buffer.from(`---\ntitle: 独立第二章 ${token}\n---\n\n# 第二节\n\n第二章正文`)},
    {name:'03.md',mimeType:'text/markdown',buffer:Buffer.from(`---\ntitle: 独立第三章 ${token}\n---\n\n# 第三节\n\n第三章正文`)}
   ]);
-  await expect(page.getByRole('status')).toContainText('已导入 2 个章节草稿');
+  await expect(page.getByRole('status').filter({hasText:'已导入 2 个章节草稿'})).toBeVisible();
   const second=page.getByRole('region',{name:'章节草稿'}).locator('details').filter({hasText:`独立第二章 ${token}`});
   await second.locator('summary').click();await second.getByRole('button',{name:'编辑草稿',exact:true}).click();
   await expect(page.getByLabel('Markdown 正文',{exact:true})).toHaveValue(/第二章正文/);await page.getByRole('button',{name:'发布章节',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'发布成功'})).toBeVisible();
   const published=page.getByRole('region',{name:'已发布章节'});await published.locator('details').filter({hasText:`独立第二章 ${token}`}).locator('summary').click();
-  await page.getByRole('button',{name:`上移章节 独立第二章 ${token}`,exact:true}).click();await page.getByRole('button',{name:'保存专栏',exact:true}).click();await expect(page.getByRole('status')).toContainText('专栏已保存');
+  await page.getByRole('button',{name:`上移章节 独立第二章 ${token}`,exact:true}).click();await page.getByRole('button',{name:'保存专栏',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'专栏已保存'})).toBeVisible();
   const posts=(await (await page.request.get('/api/cms/articles')).json()).data;expect(posts.some((x:{title:string})=>x.title.includes(String(token)))).toBe(false);
   await nav.getByRole('button',{name:'文章',exact:true}).click();await expect(page.locator('.admin-content-list')).not.toContainText(chapterTitle);
   await page.goto(`/series/${groupId}`);const rows=page.getByTestId('series-article');await expect(rows).toHaveCount(2);await expect(rows.first()).toContainText(`独立第二章 ${token}`);await rows.first().click();
