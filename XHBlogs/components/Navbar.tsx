@@ -47,14 +47,15 @@ export default function Navbar({reading = false}:{reading?:boolean}) {
   const [constraints, setConstraints] = useState({ top: 0, bottom: 0 });
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const vh = window.innerHeight;
-      setConstraints({
-        top: -(vh / 2) + 80,
-        bottom: (vh / 2) - 80
-      });
-    }
-  }, []);
+    const clampHandle = () => {
+      const bottom = Math.max(0,window.innerHeight - 72);
+      setConstraints({top:0,bottom});
+      dragY.set(Math.max(0,Math.min(bottom,dragY.get())));
+    };
+    clampHandle();
+    window.addEventListener('resize',clampHandle);
+    return () => window.removeEventListener('resize',clampHandle);
+  }, [dragY]);
 
   useEffect(() => {
     if (isMobileMenuOpen) rawRotation.set(0);
@@ -96,7 +97,7 @@ export default function Navbar({reading = false}:{reading?:boolean}) {
   return (
     <>
       {/* PC端导航栏 */}
-      <header className={`hidden md:block w-full fixed top-0 left-0 right-0 z-50 motion-safe:transition-transform duration-200 ease-out focus-within:translate-y-0 border-b ${showNav ? 'translate-y-0' : '-translate-y-full'} bg-white/40 dark:bg-slate-900/50 backdrop-blur-xl border-white/20 dark:border-white/5 shadow-sm`}>
+      <header className={`hidden md:block w-full fixed top-0 left-0 right-0 z-50 motion-safe:transition-transform motion-safe:duration-200 ease-out focus-within:translate-y-0 border-b ${showNav ? 'translate-y-0' : '-translate-y-full'} bg-white/40 dark:bg-slate-900/50 backdrop-blur-xl border-white/20 dark:border-white/5 shadow-sm`}>
         <div className="w-[90%] max-w-6xl mx-auto h-16 flex items-center justify-between px-4 sm:px-[30px] box-border">
           <div className="flex items-center gap-2 shrink-0"><ThemeIconButton /><Link prefetch={false} href="/" className="text-sm lg:text-xl font-black text-slate-800 dark:text-white tracking-tighter hover:text-indigo-600 dark:hover:text-indigo-400 transition-all duration-300">
             {siteConfig.navTitle || siteConfig.authorName}
@@ -108,7 +109,7 @@ export default function Navbar({reading = false}:{reading?:boolean}) {
             {navLinks.map((link) => {
               const isActive = isCurrent(link.href);
               return (
-                <Link prefetch={false} key={link.href} href={link.href} aria-current={isActive ? (pathname===link.href?'page':'location') : undefined} className={`relative py-1 transition-colors ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-200 hover:text-indigo-600'}`}>
+                <Link prefetch={false} key={link.href} href={link.href} aria-current={isActive ? (pathname===link.href?'page':'location') : undefined} className={`relative py-1 transition-colors ${isActive ? 'text-indigo-700 dark:text-indigo-200' : 'text-slate-700 dark:text-slate-200 hover:text-indigo-600'}`}>
                   {link.name}
                 </Link>
               );
@@ -142,13 +143,9 @@ export default function Navbar({reading = false}:{reading?:boolean}) {
               setIsMobileMenuOpen(true);
             }
           }}
-          className={`fixed top-1/2 right-0 -translate-y-1/2 w-12 h-28 bg-indigo-500/80 backdrop-blur-xl rounded-l-full shadow-[-5px_0_20px_rgba(99,102,241,0.4)] z-[60] flex items-center justify-center motion-safe:transition-[translate,opacity] duration-200 border-y border-l border-white/30 touch-none ${isMobileMenuOpen ? 'translate-x-full opacity-0 pointer-events-none' : 'translate-x-0 opacity-100'}`}
+          className={`fixed top-3 right-4 w-11 h-11 grid place-items-center bg-white/85 dark:bg-slate-900/85 text-slate-800 dark:text-white backdrop-blur-xl rounded-full shadow-sm z-[60] motion-safe:transition-opacity motion-safe:duration-150 border border-white/30 touch-none ${isMobileMenuOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
         >
-          <div className="flex flex-col gap-1.5 items-center justify-center mr-2">
-            <div className="w-1.5 h-1.5 bg-white/90 rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-white/90 rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-white/90 rounded-full"></div>
-          </div>
+          <Menu size={20} aria-hidden="true"/>
         </motion.button>}
 
         {/* 2. 居中展开的巨型全圆转轴 */}
@@ -178,7 +175,7 @@ export default function Navbar({reading = false}:{reading?:boolean}) {
                   className="w-full h-full rounded-full border border-white/30 dark:border-slate-500/50 bg-white/40 dark:bg-slate-800/50 backdrop-blur-3xl shadow-[0_0_50px_rgba(0,0,0,0.3)] pointer-events-auto relative cursor-grab active:cursor-grabbing"
                 >
                   <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-700 border-4 border-slate-300 dark:border-slate-500 flex items-center justify-center shadow-inner z-10">
-                    <button aria-label="关闭网站导航" onClick={() => setIsMobileMenuOpen(false)} className="w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center text-white font-black shadow-lg hover:bg-indigo-600 motion-safe:transition-transform duration-150 motion-safe:active:scale-95">
+                    <button aria-label="关闭网站导航" onClick={() => setIsMobileMenuOpen(false)} className="w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center text-white font-black shadow-lg hover:bg-indigo-600 motion-safe:transition-transform motion-safe:duration-150 motion-safe:active:scale-95">
                       ✕
                     </button>
                   </div>
@@ -202,13 +199,13 @@ export default function Navbar({reading = false}:{reading?:boolean}) {
                             href={link.href}
                             aria-current={isActive ? (pathname===link.href?'page':'location') : undefined}
                             onClick={() => setIsMobileMenuOpen(false)}
-                            className={`flex items-center justify-center w-full h-full rounded-full motion-safe:transition-transform duration-150 motion-safe:active:scale-95 ${
+                            className={`flex items-center justify-center w-full h-full rounded-full motion-safe:transition-transform motion-safe:duration-150 motion-safe:active:scale-95 ${
                               isActive 
                                 ? 'bg-indigo-500 text-white shadow-md'
                                 : 'bg-white/90 dark:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-md motion-safe:hover:scale-105 border border-white/50 dark:border-slate-600'
                             }`}
                           >
-                            <span className="text-[11px] font-black">{link.name}</span>
+                            <span className="text-[13px] font-semibold">{link.name}</span>
                           </Link>
                         </motion.div>
                       </div>

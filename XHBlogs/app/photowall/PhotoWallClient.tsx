@@ -97,16 +97,16 @@ export default function PhotoWallClient({albums}:{albums:Album[]}) {
                       className="public-card group cursor-pointer flex flex-col items-center py-5 mb-8"
                     >
                       <div className="relative w-[85%] aspect-[4/3] mb-8">
-                        <div className="absolute inset-0 bg-slate-300 dark:bg-slate-700 rounded-[4px] shadow-md transform rotate-6 translate-x-4 translate-y-2 motion-safe:group-hover:rotate-12 motion-safe:group-hover:translate-x-8 motion-safe:transition-transform duration-300 border-[6px] border-white dark:border-slate-200 overflow-hidden opacity-60">
+                        <div className="absolute inset-0 bg-slate-300 dark:bg-slate-700 rounded-[4px] shadow-md transform rotate-6 translate-x-4 translate-y-2 motion-safe:group-hover:rotate-12 motion-safe:group-hover:translate-x-8 motion-safe:transition-transform motion-safe:duration-300 border-[6px] border-white dark:border-slate-200 overflow-hidden opacity-60">
                            {album.photos[2] && <SiteImage src={album.photos[2].url} className="w-full h-full object-cover grayscale blur-[2px]" alt="" />}
                         </div>
-                        <div className="absolute inset-0 bg-slate-200 dark:bg-slate-600 rounded-[4px] shadow-lg transform -rotate-3 -translate-x-2 -translate-y-1 motion-safe:group-hover:-rotate-6 motion-safe:group-hover:-translate-x-6 motion-safe:transition-transform duration-300 border-[6px] border-white dark:border-slate-200 overflow-hidden opacity-80 z-10">
+                        <div className="absolute inset-0 bg-slate-200 dark:bg-slate-600 rounded-[4px] shadow-lg transform -rotate-3 -translate-x-2 -translate-y-1 motion-safe:group-hover:-rotate-6 motion-safe:group-hover:-translate-x-6 motion-safe:transition-transform motion-safe:duration-300 border-[6px] border-white dark:border-slate-200 overflow-hidden opacity-80 z-10">
                            {album.photos[1] && <SiteImage src={album.photos[1].url} className="w-full h-full object-cover grayscale-[50%]" alt="" />}
                         </div>
                         <div className="absolute inset-0 bg-white dark:bg-slate-200 rounded-[4px] shadow-2xl border-[6px] border-white dark:border-slate-200 overflow-hidden z-20 transform motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-[1.02] transition-all duration-500 relative">
                           <SiteImage src={album.cover} alt={album.title} className="w-full h-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.025]" />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-5">
-                            <span className="text-white font-bold text-lg drop-shadow-md motion-safe:translate-y-1 motion-safe:group-hover:translate-y-0 motion-safe:transition-transform duration-200">{album.photos.length} 张照片</span>
+                            <span className="text-white font-bold text-lg drop-shadow-md motion-safe:translate-y-1 motion-safe:group-hover:translate-y-0 motion-safe:transition-transform motion-safe:duration-200">{album.photos.length} 张照片</span>
                           </div>
                         </div>
                       </div>

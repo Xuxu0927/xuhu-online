@@ -119,7 +119,13 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     const local=localSongs(siteConfig.uploadedMusic);
     userSelected.current=false;
     setInitialized(true);setListError(false);setPlaybackError(false);
-    setPlaylist(local);setCurrentIndex(local.length?Math.floor(Math.random()*local.length):0);setIsPlaying(false);
+    const initialIndex=local.length?Math.floor(Math.random()*local.length):0;
+    const first=local[initialIndex]?.src;
+    // Set src and preload in the same render once the choice is final.
+    if(pathname==='/music'&&!siteConfig.cloudMusicIds.length&&first&&!document.hidden&&canPrepareTrack(first,navigator)){
+      setPrepared(first);
+    }
+    setPlaylist(local);setCurrentIndex(initialIndex);setIsPlaying(false);
     setIsLoading(!local.length&&siteConfig.cloudMusicIds.length>0);
     const fetchMusicData = async () => {
       try {

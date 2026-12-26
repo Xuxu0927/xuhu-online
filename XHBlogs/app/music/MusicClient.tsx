@@ -58,9 +58,9 @@ export default function MusicClient() {
 
   const getPlayModeIcon = () => {
     switch (playMode) {
-      case 'loop': return <Repeat size={18} className="text-slate-500 hover:text-indigo-500 md:w-5 md:h-5" />;
+      case 'loop': return <Repeat size={18} className="text-slate-700 dark:text-slate-200 hover:text-indigo-500 md:w-5 md:h-5" />;
       case 'single': return <RefreshCcw size={18} className="text-indigo-500 md:w-5 md:h-5" />;
-      case 'random': return <Shuffle size={18} className="text-slate-500 hover:text-indigo-500 md:w-5 md:h-5" />;
+      case 'random': return <Shuffle size={18} className="text-slate-700 dark:text-slate-200 hover:text-indigo-500 md:w-5 md:h-5" />;
       default: return <Repeat size={18} className="text-slate-500 md:w-5 md:h-5" />;
     }
   };
@@ -134,10 +134,10 @@ export default function MusicClient() {
           <div className="flex flex-col md:grid md:grid-cols-12 gap-6 md:gap-8 w-full md:items-stretch md:h-[calc(100vh-320px)] md:min-h-[600px] md:max-h-[720px]">
 
             {/* ====== 左侧/顶部：播放控制台 ====== */}
-            <div className="md:col-span-5 flex flex-col bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 rounded-[32px] shadow-2xl p-6 md:p-10 relative overflow-hidden transition-all duration-500 shrink-0 min-h-[460px] sm:min-h-[500px] md:min-h-0">
+            <div className="md:col-span-5 flex flex-col bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 rounded-[32px] shadow-2xl p-5 lg:p-7 xl:p-10 relative overflow-hidden motion-safe:transition-colors motion-safe:duration-300 shrink-0 min-h-[460px] sm:min-h-[500px] md:min-h-0">
 
-              <div className="flex-1 flex flex-col items-center justify-center relative z-10 w-full overflow-hidden py-4 md:py-0">
-                <div className="relative w-40 h-40 sm:w-48 sm:h-48 lg:w-64 lg:h-64 flex-shrink-0 aspect-square mb-6 md:mb-10 flex items-center justify-center">
+              <div className="player-artwork min-h-0 flex-1 flex flex-col items-center justify-center relative z-10 w-full py-4 md:py-0">
+                <div className="disc-slot relative w-40 h-40 sm:w-48 sm:h-48 lg:w-64 lg:h-64 flex-shrink-0 aspect-square mb-6 md:mb-10 flex items-center justify-center">
                    <div className={`absolute inset-0 m-auto w-[85%] h-[85%] bg-indigo-500/25 blur-[35px] rounded-full transition-all duration-1000 z-0 ${isPlaying ? 'opacity-90 scale-105' : 'opacity-20 scale-100'}`}></div>
                    <div className="absolute inset-0 m-auto w-[90%] h-[90%] rounded-full shadow-[0_0_40px_-5px_rgba(99,102,241,0.4)] z-0"></div>
                    <motion.div className={`absolute inset-0 w-full h-full rounded-full border-[4px] md:border-[6px] border-white/80 dark:border-slate-600/80 shadow-2xl overflow-hidden transition-transform duration-700 z-10 rotating-disc ${isPlaying ? 'scale-100' : 'scale-95'}`}
@@ -159,24 +159,32 @@ export default function MusicClient() {
                   <input aria-label="播放进度" type="range" min="0" max="100" value={progress || 0} onChange={handleSeek} className="w-full h-1 md:h-1.5 rounded-full appearance-none cursor-pointer" style={{ background: `linear-gradient(to right, #4f46e5 ${progress}%, rgba(0, 0, 0, 0.15) 0)` }} />
                   <div className="flex justify-between text-[13px] font-medium text-slate-700 dark:text-slate-200 tabular-nums"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
                 </div>
-                <div className="w-full flex items-center justify-between px-1 md:px-2 lg:px-4">
-                  <button onClick={togglePlayMode} className="p-2 transition-transform hover:scale-110">{getPlayModeIcon()}</button>
-                  <div className="flex items-center gap-3 md:gap-4 lg:gap-6">
+                <div className="player-controls w-full flex items-center justify-between">
+                  <button disabled={!playerReady} aria-label={'切换播放模式，当前为'+(playMode==='random'?'随机播放':playMode==='single'?'单曲循环':'列表循环')} onClick={togglePlayMode} className="p-2 transition-transform hover:scale-110">{getPlayModeIcon()}</button>
+                  <div className="flex items-center gap-2 md:gap-1 lg:gap-3 xl:gap-6">
                     <button disabled={!playerReady} aria-label="上一首歌曲" onClick={prevSong} className="p-2 text-slate-700 dark:text-slate-300 hover:text-indigo-500 transition-transform hover:scale-110"><SkipBack size={24} className="md:w-7 md:h-7" fill="currentColor" /></button>
-                    <button disabled={!playerReady} aria-label={isPlaying?'暂停音乐':'播放音乐'} onPointerEnter={prepareTrack} onFocus={prepareTrack} onPointerDown={prepareTrack} aria-busy={buffering} onClick={togglePlay} className="player-action w-14 h-14 md:w-16 md:h-16 lg:w-20 lg:h-20 flex items-center justify-center bg-indigo-500 text-white rounded-full hover:scale-105 shadow-xl shadow-indigo-500/40">
+                    <button disabled={!playerReady} aria-label={isPlaying?'暂停音乐':'播放音乐'} onPointerEnter={prepareTrack} onFocus={prepareTrack} onPointerDown={prepareTrack} aria-busy={buffering} onClick={togglePlay} className="player-action w-14 h-14 lg:w-16 lg:h-16 xl:w-20 xl:h-20 flex items-center justify-center bg-indigo-500 text-white rounded-full hover:scale-105 shadow-xl shadow-indigo-500/40">
                       {isPlaying ? <Pause size={28} className="md:w-8 md:h-8" fill="currentColor" /> : <Play size={28} className="md:w-8 md:h-8 ml-1" fill="currentColor" />}
                     </button>
                     <button disabled={!playerReady} aria-label="下一首歌曲" onClick={nextSong} className="p-2 text-slate-700 dark:text-slate-300 hover:text-indigo-500 transition-transform hover:scale-110"><SkipForward size={24} className="md:w-7 md:h-7" fill="currentColor" /></button>
                   </div>
-                  <div className="flex items-center" onMouseLeave={() => setShowVolumeSlider(false)}>
+                  <div className="relative flex items-center"
+                    onMouseLeave={e=>{if(!e.currentTarget.querySelector('input:focus'))setShowVolumeSlider(false)}}
+                    onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setShowVolumeSlider(false)}}
+                    onKeyDown={e=>{
+                      if(e.key==='Escape'){
+                        setShowVolumeSlider(false);
+                        e.currentTarget.querySelector('button')?.focus();
+                      }
+                    }}>
+                    <button disabled={!playerReady} aria-label="调节音量" aria-expanded={showVolumeSlider} onClick={() => setShowVolumeSlider(!showVolumeSlider)} onDoubleClick={toggleMute} className={`p-2 rounded-full motion-safe:transition-colors ${showVolumeSlider ? 'bg-indigo-500 text-white shadow-lg' : 'text-slate-700 dark:text-slate-200 hover:text-indigo-500'}`}>{isMuted || volume === 0 ? <VolumeX size={18} className="md:w-5 md:h-5"/> : <Volume2 size={18} className="md:w-5 md:h-5" />}</button>
                     <AnimatePresence>
                       {showVolumeSlider && (
-                        <motion.div initial={{ width: 0, opacity: 0 }} animate={{ width: 80, opacity: 1 }} exit={{ width: 0, opacity: 0 }} className="hidden md:flex overflow-hidden items-center mr-2 bg-white/30 dark:bg-black/20 backdrop-blur-md rounded-full px-3 py-1.5 border border-white/20">
-                          <input type="range" min="0" max="1" step="0.01" value={isMuted ? 0 : (volume || 0)} onChange={(e) => setVolume && setVolume(Number(e.target.value))} className="w-16 h-1 appearance-none rounded-full cursor-pointer" style={{ background: `linear-gradient(to right, #4f46e5 ${(volume || 0) * 100}%, rgba(0, 0, 0, 0.15) 0)` }} />
+                        <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:reduceMotion?0:.15}} className="absolute z-10 bottom-full right-0 flex items-center bg-white/95 dark:bg-slate-800/95 shadow-md rounded-full px-3 py-3 border border-white/20">
+                          <input aria-label="音量" type="range" min="0" max="1" step="0.01" value={isMuted ? 0 : (volume || 0)} onChange={(e) => setVolume && setVolume(Number(e.target.value))} className="w-24 h-1 appearance-none rounded-full cursor-pointer" style={{ background: `linear-gradient(to right, #4f46e5 ${(volume || 0) * 100}%, rgba(0, 0, 0, 0.15) 0)` }} />
                         </motion.div>
                       )}
                     </AnimatePresence>
-                    <button onClick={() => setShowVolumeSlider(!showVolumeSlider)} onDoubleClick={toggleMute} className={`p-2 rounded-full transition-all ${showVolumeSlider ? 'bg-indigo-500 text-white shadow-lg' : 'text-slate-500 hover:text-indigo-500'}`}>{isMuted || volume === 0 ? <VolumeX size={18} className="md:w-5 md:h-5"/> : <Volume2 size={18} className="md:w-5 md:h-5" />}</button>
                   </div>
                 </div>
               </div>
@@ -192,8 +200,6 @@ export default function MusicClient() {
               <div className="flex-1 relative mt-2 flex flex-col overflow-hidden">
                 {activeTab === 'lyrics' && (
                   <div className="absolute inset-0 flex flex-col h-full animate-in fade-in duration-300">
-                    <div className="absolute top-0 left-0 right-0 h-32 md:h-40 bg-gradient-to-b from-white/40 dark:from-slate-800/60 to-transparent z-10 pointer-events-none" />
-                    <div className="absolute bottom-0 left-0 right-0 h-32 md:h-40 bg-gradient-to-t from-white/40 dark:from-slate-800/60 to-transparent z-10 pointer-events-none" />
                     <div ref={lyricContainerRef} onWheel={browseLyrics} onTouchMove={browseLyrics} onKeyDown={browseLyrics} className="h-full overflow-y-auto no-scrollbar relative px-4 md:px-6 lyric-mask-container">
                         <div className="lyric-flow flex flex-col gap-3 md:gap-4 text-center lg:px-10">
                             {parsedLyrics.length > 0 ? lyricRows : (

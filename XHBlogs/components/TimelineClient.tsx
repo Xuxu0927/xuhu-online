@@ -80,11 +80,11 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
     <div className="page-shell">
 
       <PageHeader title={siteConfig.archivesTitle} tools={          <div className="flex bg-white/50 dark:bg-slate-900/50 p-1 rounded-2xl shadow-inner shrink-0">
-            <button disabled={!ready} aria-pressed={viewMode==='timeline'} onClick={() => setViewMode('timeline')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'timeline' ? 'bg-white dark:bg-slate-700 text-indigo-500 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
+            <button disabled={!ready} aria-pressed={viewMode==='timeline'} onClick={() => setViewMode('timeline')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'timeline' ? 'bg-white dark:bg-slate-600 text-indigo-700 dark:text-white shadow-sm' : 'text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-white'}`}>
               <ListTree size={16} />
               <span>时间线</span>
             </button>
-            <button disabled={!ready} aria-pressed={viewMode==='card'} onClick={() => setViewMode('card')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'card' ? 'bg-white dark:bg-slate-700 text-indigo-500 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
+            <button disabled={!ready} aria-pressed={viewMode==='card'} onClick={() => setViewMode('card')} className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all duration-300 ${viewMode === 'card' ? 'bg-white dark:bg-slate-600 text-indigo-700 dark:text-white shadow-sm' : 'text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-white'}`}>
               <LayoutGrid size={16} />
               <span>网格</span>
             </button>
@@ -98,7 +98,7 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
               setIsDropdownOpen(true);
             }}
             onFocus={() => setIsDropdownOpen(true)}
-            className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-2xl px-6 py-4 text-slate-800 dark:text-white shadow-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all placeholder-slate-400 font-medium relative z-20"
+            className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-2xl px-6 py-4 text-slate-800 dark:text-white shadow-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all placeholder-slate-600 dark:placeholder-slate-300 font-medium relative z-20"
           />
 
           <AnimatePresence>
@@ -171,12 +171,12 @@ export default function TimelineClient({ posts }: { posts: any[] }) {
               <div className="grid grid-cols-1 min-[370px]:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6 pt-4 pb-10">
                 {timelinePosts.map((post) => (
                   <motion.div key={post.slug}>
-                    <div className="bg-white/60 dark:bg-slate-800/70 backdrop-blur-xl border border-white/50 dark:border-slate-700/50 rounded-2xl md:rounded-3xl overflow-hidden shadow-lg flex flex-col h-full group relative motion-safe:hover:-translate-y-1 motion-safe:transition-transform duration-200">
+                    <div className="bg-white/60 dark:bg-slate-800/70 backdrop-blur-xl border border-white/50 dark:border-slate-700/50 rounded-2xl md:rounded-3xl overflow-hidden shadow-lg flex flex-col h-full group relative motion-safe:hover:-translate-y-1 motion-safe:transition-transform motion-safe:duration-200">
 
                       <Link prefetch={false} href={`/posts/${post.slug}`} className="block flex-1 flex flex-col cursor-pointer">
                         {/* 🌟 图片高度自适应：手机变矮，电脑变高 */}
                         <div className="relative h-28 sm:h-36 md:h-40 overflow-hidden">
-                          <img src={post.cover} alt={post.title} className="w-full h-full object-cover motion-safe:transition-transform duration-300 motion-safe:group-hover:scale-[1.025]" />
+                          <img src={post.cover} alt={post.title} className="w-full h-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.025]" />
                           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 to-transparent"></div>
                           <span className="date-time absolute bottom-2 left-2 md:bottom-3 md:left-4 text-white text-[13px] md:text-sm leading-relaxed">
                             {formatArticleDate(post.date)}

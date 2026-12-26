@@ -77,7 +77,7 @@ export default function LatestPostsCarousel({ posts }: { posts: any[] }) {
           transition={{ duration: reduced ? 0 : 0.32, ease: 'easeOut' }}
           className="absolute inset-0 z-0"
         >
-          <SiteImage loading="eager" fetchPriority="high" sizes={coverSizes} src={currentPost.cover} className="w-full h-full object-cover motion-safe:transition-transform duration-500 motion-safe:group-hover:scale-[1.025]" alt="" />
+          <SiteImage loading="eager" fetchPriority="high" sizes={coverSizes} src={currentPost.cover} className="w-full h-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.025]" alt="" />
         </motion.div>
       </AnimatePresence>
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-slate-950/5"/>
@@ -101,7 +101,7 @@ export default function LatestPostsCarousel({ posts }: { posts: any[] }) {
               className="w-6 h-6 grid place-items-center rounded-full focus-visible:outline-white"
               aria-pressed={i === currentIndex}
               aria-label={`切换到第 ${i + 1} 篇文章`}
-            ><span className={`h-1.5 w-2 rounded-full motion-safe:transition-[scale,background-color] duration-200 ${i === requested ? 'scale-x-200 bg-indigo-300' : 'bg-white/55 hover:bg-white/80'}`}/></button>
+            ><span className={`h-1.5 w-2 rounded-full motion-safe:transition-[scale,background-color] motion-safe:duration-200 ${i === requested ? 'scale-x-200 bg-indigo-300' : 'bg-white/55 hover:bg-white/80'}`}/></button>
           ))}
         </div>
       )}

@@ -92,3 +92,44 @@ test('archive controls and important dates stay readable at narrow sizes',async(
  await page.getByRole('textbox',{name:'搜索归档'}).fill('no-such-example-9347');
  await expect(page.getByText('没有找到文章',{exact:true})).toBeVisible();
 });
+
+test('music artwork fits, volume stays in place and mobile navigation clears the card',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:1366,height:844});
+ await page.goto('/music',{waitUntil:'domcontentloaded'});
+ const artwork=page.locator('.player-artwork');
+ const controls=page.locator('.player-controls');
+ const volume=controls.getByRole('button',{name:'调节音量'});
+ await expect(controls.getByRole('button',{name:'播放音乐',exact:true})).toBeEnabled();
+ await expect(volume).toBeVisible();
+ await expect(artwork.locator('..')).toHaveCSS('transition-duration','0s');
+ for(const width of [1366,1024,768,390,320]){
+  await page.setViewportSize({width,height:844});
+  const box=(await artwork.boundingBox())!;
+  const disc=(await artwork.locator('.disc-slot').boundingBox())!;
+  const title=(await artwork.locator('h2').first().boundingBox())!;
+  expect(disc.y).toBeGreaterThanOrEqual(box.y-1);
+  expect(disc.y+disc.height).toBeLessThan(title.y);
+  expect(Math.abs(disc.width-disc.height)).toBeLessThan(1);
+  const bounds=(await controls.boundingBox())!;
+  const before=(await volume.boundingBox())!;
+  expect(before.x+before.width).toBeLessThanOrEqual(bounds.x+bounds.width+1);
+  await volume.click();
+  await expect(controls.getByRole('slider',{name:'音量'}),'volume at '+width+'px').toBeVisible();
+  expect((await volume.boundingBox())!.x,'volume at '+width+'px').toEqual(before.x);
+  await volume.press('Tab');
+  const slider=controls.getByRole('slider',{name:'音量'});
+  await expect(slider).toBeFocused();
+  await slider.press('Escape');
+  await expect(volume).toBeFocused();
+  await expect(volume).toHaveAttribute('aria-expanded','false');
+ }
+ const open=page.getByRole('button',{name:'打开网站导航',exact:true});
+ await expect(open).toBeVisible();
+ expect((await open.boundingBox())!.y).toBeLessThan(64);
+ await open.click();
+ const close=page.getByRole('button',{name:'关闭网站导航'});
+ await expect(close).toBeVisible();
+ await close.click();
+ await expect(open).toHaveAttribute('aria-expanded','false');
+});

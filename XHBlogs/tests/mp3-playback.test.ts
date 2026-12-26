@@ -92,3 +92,30 @@ it('limits the new namespace to canonical local MP3 names',async()=>{
     expect((await serve({},false,segments)).status).toBe(404);
   }
 });
+
+it('preserves the whole MP3 across a short initial audio response, resumption and downloads',async()=>{
+  const source=Buffer.concat([tagged(),Buffer.alloc(512*1024,0x31)]);
+  const full=source.subarray(17037);
+  const client={'Sec-Fetch-Dest':'audio','User-Agent':'Mozilla/5.0 Chrome/130.0.0.0','Range':'bytes=0-'};
+  write(source);
+  const first=await serve(client);
+  const etag=first.headers.get('etag')!;
+  expect(first.status).toBe(206);
+  expect(first.headers.get('content-range')).toBe('bytes 0-196607/'+full.length);
+  expect(first.headers.get('content-length')).toBe('196608');
+  expect(first.headers.get('vary')).toBe('Sec-Fetch-Dest, User-Agent');
+  const rest=await serve({...client,Range:'bytes=196608-'});
+  expect(rest.headers.get('etag')).toBe(etag);
+  expect(rest.headers.get('content-range')).toBe('bytes 196608-'+(full.length-1)+'/'+full.length);
+  expect(Buffer.concat([await bytes(first),await bytes(rest)]).equals(full)).toBe(true);
+  for(const headers of [
+    {Range:'bytes=0-'},{...client,'Sec-Fetch-Dest':'empty'},{...client,'User-Agent':'Safari/605.1.15'},
+    {...client,'If-Range':etag},{...client,Range:'bytes=0-'+(full.length-1)}
+  ]){
+    expect((await bytes(await serve(headers))).equals(full)).toBe(true);
+  }
+  expect((await serve(client,true)).headers.get('content-length')).toBe(String(full.length));
+  expect((await bytes(await serve(client,false,[name]))).equals(source)).toBe(true);
+  write(tagged());
+  expect((await bytes(await serve(client))).equals(audio)).toBe(true);
+});

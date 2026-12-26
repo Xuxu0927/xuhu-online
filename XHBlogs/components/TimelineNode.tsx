@@ -25,14 +25,14 @@ export default function TimelineNode({ post, index }: { post: any, index: number
 
       {/* 卡片实体 */}
       <Link prefetch={false} href={`/posts/${post.slug}`} className="order-1 w-full md:w-5/12 group">
-        <div className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-lg rounded-3xl shadow-lg border border-white/60 dark:border-white/10 motion-safe:transition-transform duration-200 motion-safe:hover:-translate-y-1 overflow-hidden flex flex-col">
+        <div className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-lg rounded-3xl shadow-lg border border-white/60 dark:border-white/10 motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-1 overflow-hidden flex flex-col">
 
           {/* 上半部分：封面图 */}
           <div className="w-full h-40 sm:h-48 overflow-hidden relative bg-slate-200 dark:bg-slate-700">
             <img
               src={post.cover}
               alt={post.title}
-              className="w-full h-full object-cover motion-safe:transition-transform duration-300 motion-safe:group-hover:scale-[1.025]"
+              className="w-full h-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.025]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none"></div>
           </div>

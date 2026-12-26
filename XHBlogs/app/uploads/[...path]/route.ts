@@ -4,6 +4,7 @@ import {Readable} from 'node:stream';
 import {getContentRoot} from '@/lib/content';
 import {mp3PlaybackOffset} from '@/lib/mp3-playback';
 const mediaTypes:Record<string,string>={jpg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',flac:'audio/flac'};
+const initialAudioBytes=192*1024;
 type Context={params:Promise<{path:string[]}>};
 
 async function serve(request:Request,context:Context,head=false){
@@ -33,7 +34,7 @@ async function serve(request:Request,context:Context,head=false){
    // Upload names are immutable. Allow a browser to combine successive
    // partial responses of this representation, never of the original MP3.
    const etag='"play-v1-'+segments[0]+'-'+stat.mtimeMs+'-'+offset+'-'+size+'"';
-   headers.delete('Vary');
+   headers.set('Vary','Sec-Fetch-Dest, User-Agent');
    headers.set('ETag',etag);
    headers.set('X-Accel-Buffering','no');
    const validator=request.headers.get('if-range');
@@ -46,6 +47,14 @@ async function serve(request:Request,context:Context,head=false){
    if(!match[1]){const suffix=Number(match[2]);if(!Number.isSafeInteger(suffix)||suffix<=0)return invalid();start=Math.max(0,size-suffix);}
    else{start=Number(match[1]);end=match[2]?Number(match[2]):size-1;}
    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>=size||end<start)return invalid();
+   // A bounded first response lets Chromium start decoding without waiting
+   // for a long transfer. Its next Range continues at the first missing byte.
+   // Never split explicit intervals, downloads, resumption or other clients.
+   if(playback && offset>0 && !head && range==='bytes=0-' && !request.headers.has('if-range')
+     && request.headers.get('sec-fetch-dest')==='audio'
+     && /\bChrome\/\d+/.test(request.headers.get('user-agent')||'')){
+    end=Math.min(end,initialAudioBytes-1);
+   }
    end=Math.min(end,size-1);status=206;headers.set('Content-Range',`bytes ${start}-${end}/${size}`);
   }
   const length=Math.max(0,end-start+1);headers.set('Content-Length',String(length));

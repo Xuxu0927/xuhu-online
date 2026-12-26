@@ -32,3 +32,17 @@
 @media(prefers-reduced-motion:reduce) {
   .music-typography .player-action:hover {scale:1;transform:none}
 }
+
+/* Fit the disc in the space left by the title and playback controls. */
+@media(min-width:768px) {
+  .player-artwork {container-type:size}
+  .player-artwork .disc-slot {
+    width:clamp(160px,min(92cqw,100cqh - 136px),256px);
+    height:auto;
+    margin-bottom:20px;
+  }
+}
+@media(max-width:359px), (min-width:768px) and (max-width:899px) {
+  .player-controls button:not(.player-action) {padding:5px}
+  .player-controls .player-action {width:48px;height:48px}
+}
